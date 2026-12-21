@@ -23,13 +23,16 @@ export function init(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   scene = new THREE.Scene();
   scene.background = createNightSkyTexture();
 
   camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 800);
-  camera.position.set(0, 1, 12);
+  camera.position.set(0, 1, 14);
+  scene.add(camera);
 
   const ambient = new THREE.AmbientLight(0x222244, 0.6);
   scene.add(ambient);
@@ -59,6 +62,7 @@ export function resize(w, h) {
   if (!renderer) return;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  layoutCET();
   renderer.setSize(w, h);
 }
 
@@ -69,6 +73,7 @@ export function tick(dt) {
   animateStars(dt);
   animateClouds(dt);
   animateCET(dt);
+  animateFog(dt);
 }
 
 /* ── Night Sky Background ── */
@@ -79,21 +84,17 @@ function createNightSkyTexture() {
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
   const grad = ctx.createLinearGradient(0, 0, 0, 1024);
-  grad.addColorStop(0, '#000001');
-  grad.addColorStop(0.15, '#010105');
-  grad.addColorStop(0.3, '#02020e');
-  grad.addColorStop(0.5, '#040416');
-  grad.addColorStop(0.7, '#06061e');
-  grad.addColorStop(0.85, '#080824');
-  grad.addColorStop(1, '#0a0a28');
+  grad.addColorStop(0, '#05070D');
+  grad.addColorStop(0.55, '#080C18');
+  grad.addColorStop(1, '#0B1020');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 4, 1024);
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipMapLinearFilter;
   return texture;
 }
-
 /* ── Moon ── */
 
 let moonMesh, moonGlow, moonPhase;
@@ -118,9 +119,7 @@ function createMoon() {
   const geo = new THREE.SphereGeometry(0.8, 48, 48);
   moonPhase = getMoonPhase();
 
-  const tex = new THREE.TextureLoader().load('/models/Solarsystemscope_texture_8k_moon.jpg');
   const mat = new THREE.MeshStandardMaterial({
-    map: tex,
     roughness: 0.8,
     metalness: 0.0,
     color: 0xffffff,
@@ -350,101 +349,91 @@ function updateShootingStars(dt) {
 /* ── Clouds ── */
 
 function createCloudTexture() {
+  const size = 256;
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, 'rgba(255,255,255,1)');
-  gradient.addColorStop(0.3, 'rgba(255,255,255,0.85)');
-  gradient.addColorStop(0.6, 'rgba(255,255,255,0.4)');
-  gradient.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(canvas);
-}
-
-function createCloudCluster(texture, scale) {
-  const group = new THREE.Group();
-  const count = 25 + Math.floor(Math.random() * 20);
-  const sx = scale * (0.7 + Math.random() * 0.3);
-  const sy = scale * (0.15 + Math.random() * 0.1);
-  const sz = scale * (0.25 + Math.random() * 0.15);
-
-  const mat = new THREE.SpriteMaterial({
-    map: texture,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.NormalBlending,
-  });
-
-  for (let i = 0; i < count; i++) {
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(2 * Math.random() - 1);
-    const r = Math.cbrt(Math.random()) * 0.9;
-    const px = Math.sin(phi) * Math.cos(theta) * r * sx;
-    const py = Math.sin(phi) * Math.sin(theta) * r * sy;
-    const pz = Math.cos(phi) * r * sz;
-
-    const size = (0.3 + Math.random() * 0.7) * scale * 0.5;
-    const sprite = new THREE.Sprite(mat);
-    sprite.position.set(px, py, pz);
-    sprite.scale.set(size, size, 1);
-    group.add(sprite);
+  ctx.clearRect(0, 0, size, size);
+  // a puff is several overlapping soft discs, lit from above (brighter top, cooler bottom)
+  const discs = [
+    [128, 128, 92], [82, 138, 64], [176, 140, 66], [112, 92, 58], [150, 96, 54], [128, 168, 56],
+  ];
+  for (const [x, y, r] of discs) {
+    const g = ctx.createRadialGradient(x, y - r * 0.2, r * 0.1, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.55, 'rgba(235,240,250,0.55)');
+    g.addColorStop(1, 'rgba(210,220,240,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
   }
-
-  return group;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
+
+// Three banks, attached to the camera so they sweep the screen.
+// d = distance from the camera. rise = progress window in which the bank climbs from below.
+const CLOUD_LAYERS = [
+  { name: 'back',  d: 20, rise: [0.06, 0.56], tint: 0x6f7c99, opacity: 0.9,  puff: 0.34, density: 1.0 },
+  { name: 'mid',   d: 10, rise: [0.14, 0.46], tint: 0xa3aec4, opacity: 0.92, puff: 0.30, density: 0.9 },
+  { name: 'front', d: 7,  rise: [0.22, 0.40], tint: 0xdde3ee, opacity: 0.95, puff: 0.26, density: 0.8 },
+];
+let cloudLayers = [];
 
 function createClouds() {
   cloudsGroup = new THREE.Group();
   const texture = createCloudTexture();
+  const small = window.innerWidth < 768;
+  const fov = camera.fov * Math.PI / 180;
 
-  const layers = [
-    { yRange: [10, 16], zRange: [-12, -6], scaleRange: [7, 11], count: 5, opacity: 0.5 },
-    { yRange: [6, 11], zRange: [-5, 0], scaleRange: [5, 9], count: 4, opacity: 0.4 },
-    { yRange: [3, 7], zRange: [1, 5], scaleRange: [4, 7], count: 3, opacity: 0.3 },
-  ];
+  for (const L of CLOUD_LAYERS) {
+    const visH = 2 * L.d * Math.tan(fov / 2);
+    const visW = visH * Math.max(camera.aspect, 1.6);
+    const bankH = visH * 1.35;
+    const puff = visH * L.puff;
+    const count = Math.round((small ? 70 : 150) * L.density);
 
-  for (const layer of layers) {
-    for (let i = 0; i < layer.count; i++) {
-      const scale = layer.scaleRange[0] + Math.random() * (layer.scaleRange[1] - layer.scaleRange[0]);
-      const cloudGroup = createCloudCluster(texture, scale);
+    const mat = new THREE.SpriteMaterial({
+      map: texture,
+      color: L.tint,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      // the camera is flying through these: draw over the scene so the ground and the
+      // building never cut a hard edge into the bank
+      depthTest: false,
+      fog: false,
+    });
 
-      const y = layer.yRange[0] + Math.random() * (layer.yRange[1] - layer.yRange[0]);
-      const z = layer.zRange[0] + Math.random() * (layer.zRange[1] - layer.zRange[0]);
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 2 + Math.random() * 3;
-      cloudGroup.position.set(Math.cos(angle) * radius, y, z + Math.sin(angle) * radius);
-
-      cloudGroup.userData = {
-        baseY: y,
-        baseZ: z,
-        floatSpeed: 0.2 + Math.random() * 0.3,
-        floatPhase: Math.random() * Math.PI * 2,
-        layerType: layer.opacity,
-      };
-
-      cloudsGroup.add(cloudGroup);
+    const group = new THREE.Group();
+    // sprites share one material so the whole bank fades together
+    for (let i = 0; i < count; i++) {
+      const sprite = new THREE.Sprite(mat);
+      const x = (Math.random() - 0.5) * visW * 1.25;
+      // ragged top edge: more puffs near the top line, a dense body below
+      const y = -Math.pow(Math.random(), 0.85) * bankH;
+      const s = puff * (0.7 + Math.random() * 0.9);
+      sprite.position.set(x, y, (Math.random() - 0.5) * 0.4);
+      sprite.scale.set(s * 1.5, s, 1);
+      sprite.material.rotation = 0;
+      // after the building (0) and ground fog (2); far banks first, near banks on top
+      sprite.renderOrder = 10 + cloudLayers.length;
+      group.add(sprite);
     }
-  }
 
+    group.position.set(0, -visH / 2, -L.d);
+    group.userData = { visH, visW, bankH, mat, L, driftPhase: Math.random() * 6 };
+    camera.add(group);
+    cloudLayers.push(group);
+  }
   cloudsGroup.visible = true;
   scene.add(cloudsGroup);
 }
 
-function animateClouds(dt) {
-  for (const cloudGroup of cloudsGroup.children) {
-    const ud = cloudGroup.userData;
-    if (!ud) continue;
-    const floatOffset = Math.sin(Date.now() * 0.001 * ud.floatSpeed + ud.floatPhase) * 0.3;
-    cloudGroup.position.y = ud.baseY - cloudDescendOffset + floatOffset;
-  }
-}
-
-/* ── Campus Lights ── */
-
+function animateClouds() {}
 function createCampusLights() {
   const lightGroup = new THREE.Group();
   const warmColor = 0xffaa55;
@@ -481,33 +470,373 @@ function createCampusLights() {
   return lightGroup;
 }
 
+/* Clay-render CET facade, ground and bare trees (La Casa de Papel style title frame) */
+
+const CET_CLAY = 0xd4d4d8;
+const CET_DARK = new THREE.Color(0x0b0f1c);
+let cetBox = { w: 32.4, h: 7.66, d: 9.4 };
+let cetLayout = null;
+let lastProgress = 0;
+let cetGround, cetKey, cetHemi, cetRim, cetFill;
+// Ground fog: soft horizontal haze sheets at the building's base (see createGroundFog)
+let fogGroup = null;
+let fogSheets = [];
+// Clay render palette: warm matte off-white body, a darker clay for the sign lettering
+const CLAY = new THREE.Color(0xd8d1c5);
+const CLAY_DARK = new THREE.Color(0x4a453f);
+const CLAY_GROUND = new THREE.Color(0xa7a197);
+const cetMaterials = [];
+
+function seeded(seed) {
+  let s = seed;
+  return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+}
+
+function makeBareTree(height, rnd, mat) {
+  const tree = new THREE.Group();
+  const limb = (len, r0, r1) => {
+    const g = new THREE.CylinderGeometry(r1, r0, len, 5);
+    g.translate(0, len / 2, 0);
+    const m = new THREE.Mesh(g, mat);
+    return m;
+  };
+  const trunk = limb(height, height * 0.028, height * 0.012);
+  tree.add(trunk);
+  const branches = 5 + Math.floor(rnd() * 3);
+  for (let i = 0; i < branches; i++) {
+    const at = 0.35 + (i / branches) * 0.6;
+    const len = height * (0.42 - at * 0.2) * (0.8 + rnd() * 0.4);
+    const b = limb(len, height * 0.012, height * 0.004);
+    const pivot = new THREE.Group();
+    pivot.position.y = height * at;
+    pivot.rotation.y = rnd() * Math.PI * 2;
+    b.rotation.z = 0.5 + rnd() * 0.5;
+    pivot.add(b);
+    // one twig from each branch end
+    const twig = limb(len * 0.5, height * 0.005, height * 0.002);
+    twig.position.set(0, len, 0);
+    twig.rotation.z = -0.5 - rnd() * 0.5;
+    b.add(twig);
+    tree.add(pivot);
+  }
+  return tree;
+}
+
+function createCETTrees(box) {
+  const rnd = seeded(66);
+  const mat = new THREE.MeshStandardMaterial({ color: CLAY, roughness: 0.95, metalness: 0 });
+  mat.userData.baseColor = CLAY.clone().multiplyScalar(0.92);
+  cetMaterials.push(mat);
+  const group = new THREE.Group();
+  const n = 13;
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1) - 0.5) * box.w * 1.02 + (rnd() - 0.5) * 1.6;
+    const z = box.d / 2 + 1.0 + rnd() * 3.4;
+    const h = box.h * (0.3 + rnd() * 0.28);
+    const tree = makeBareTree(h, rnd, mat);
+    tree.position.set(x, 0, z);
+    tree.rotation.y = rnd() * Math.PI;
+    tree.traverse((c) => { if (c.isMesh) c.castShadow = true; });
+    group.add(tree);
+  }
+  return group;
+}
+
+// Haze texture: horizontally tileable wisps, dense at the bottom edge and fading to nothing at the top.
+function createFogTexture() {
+  const w = 1024, h = 256;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const rnd = seeded(1939);
+  const blob = (x, y, rx, ry, a) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(rx / ry, 1);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, ry);
+    gr.addColorStop(0, `rgba(255,255,255,${a})`);
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(0, 0, ry, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  };
+  for (let i = 0; i < 70; i++) {
+    const y = h * (0.4 + rnd() * 0.55);
+    const ry = h * (0.08 + rnd() * 0.18);
+    const rx = ry * (3 + rnd() * 5);
+    const x = rnd() * w;
+    const a = 0.14 + rnd() * 0.24;
+    // draw wrapped copies so the texture tiles seamlessly in x
+    for (const dx of [-w, 0, w]) blob(x + dx, y, rx, ry, a);
+  }
+  // vertical mask: nothing at the very bottom (no seam where the sheet meets the ground),
+  // densest just above it, thinning out to nothing at the top
+  g.globalCompositeOperation = 'destination-in';
+  const m = g.createLinearGradient(0, 0, 0, h);
+  m.addColorStop(0, 'rgba(0,0,0,0)');
+  m.addColorStop(0.4, 'rgba(0,0,0,0.3)');
+  m.addColorStop(0.72, 'rgba(0,0,0,1)');
+  m.addColorStop(0.88, 'rgba(0,0,0,0.85)');
+  m.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = m;
+  g.fillRect(0, 0, w, h);
+  return c;
+}
+
+// Three sheets give depth: behind the building, among the trees, and a faint one in the foreground.
+// Each drifts the same way (left to right) at its own speed.
+const FOG_SHEETS = [
+  { name: 'back',  opacity: 0.35, speed: 0.004, repeat: 1.6 },
+  { name: 'mid',   opacity: 0.42, speed: 0.007, repeat: 2.2 },
+  { name: 'front', opacity: 0.2,  speed: 0.011, repeat: 1.3 },
+];
+function createGroundFog() {
+  fogGroup = new THREE.Group();
+  const canvas = createFogTexture();
+  const geo = new THREE.PlaneGeometry(1, 1);
+  geo.translate(0, 0.5, 0); // origin at the bottom edge
+  for (const F of FOG_SHEETS) {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.repeat.x = F.repeat;
+    tex.offset.x = Math.random();
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      color: 0xcfd6e2,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      // not clipped by the ground: avoids a hard seam where a vertical sheet meets the floor
+      depthTest: false,
+      fog: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 2;
+    mesh.userData = { ...F };
+    fogGroup.add(mesh);
+    fogSheets.push(mesh);
+  }
+  fogGroup.visible = false;
+  scene.add(fogGroup);
+}
+
+function animateFog(dt) {
+  if (!fogGroup || !fogGroup.visible) return;
+  // texture offset decreasing = wisps travel left to right
+  for (const f of fogSheets) f.material.map.offset.x -= f.userData.speed * dt;
+}
+
+function layoutFog(W, D, H) {
+  if (!fogSheets.length) return;
+  const camZ = 14;
+  const front = D / 2;
+  // bases sit a little below the ground so the faded bottom edge is hidden by it
+  const spots = {
+    back:  { z: -D * 0.6,                      y: -H * 0.08, h: H * 0.55 },
+    mid:   { z: front + (camZ - front) * 0.12, y: -H * 0.06, h: H * 0.38 },
+    front: { z: front + (camZ - front) * 0.45, y: -H * 0.16, h: H * 0.36 },
+  };
+  for (const f of fogSheets) {
+    const s = spots[f.userData.name];
+    f.position.set(0, s.y, s.z);
+    f.scale.set(W * 3.2, s.h, 1);
+  }
+}
+
+function createCETGround() {
+  // Alpha fades to 0 at the rim so the plane melts into the horizon instead of showing an edge
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.45, '#ffffff');
+  grad.addColorStop(0.8, '#5a5a5a');
+  grad.addColorStop(1, '#000000');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 512, 512);
+  const alpha = new THREE.CanvasTexture(c);
+  const mat = new THREE.MeshStandardMaterial({
+    color: CLAY_GROUND,
+    roughness: 1,
+    metalness: 0,
+    transparent: true,
+    opacity: 0,
+    alphaMap: alpha,
+    depthWrite: true,
+  });
+  mat.userData.baseColor = CLAY_GROUND.clone();
+  // unit radius, scaled to the building in layoutCET()
+  const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 96), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = -0.01;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 async function loadCETModel() {
   try {
     const gltf = await new GLTFLoader().loadAsync('/models/cet_campus.glb');
     cetGroup = new THREE.Group();
-    cetGroup.scale.set(0, 0, 0);
 
     const model = gltf.scene;
+    const facade = new THREE.Group();
+    facade.add(model);
+
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    // Body box: only the tall meshes (the wings and centre block), so low plinths or stray parts do not skew the fit
+    const body = new THREE.Box3();
+    model.traverse((c) => {
+      if (!c.isMesh) return;
+      const b = new THREE.Box3().setFromObject(c);
+      if (b.max.y - b.min.y > size.y * 0.35) body.union(b);
+    });
+    if (body.isEmpty()) body.copy(box);
+    const bodySize = body.getSize(new THREE.Vector3());
+    const centre = body.getCenter(new THREE.Vector3());
+    // Ground level = the forecourt slab ("Cube"), falling back to the side pillars. Some blocks
+    // (main block, wings) extend below it in the model and would otherwise lift everything up.
+    let groundY = box.min.y;
+    for (const name of ['Cube', 'sidepillars']) {
+      const m = model.getObjectByName(name);
+      if (m) { groundY = new THREE.Box3().setFromObject(m).min.y; break; }
+    }
+    // The model's long axis is z and its front faces +x. Centre it, put the ground level on y=0,
+    // then turn it so the front faces the camera (+z).
+    model.position.set(-centre.x, -groundY, -centre.z);
+    facade.rotation.y = -Math.PI / 2;
+    cetBox = { w: bodySize.z, h: box.max.y - groundY, d: bodySize.x };
+    // Width of the central block (model z extent), used to frame the centre on portrait screens
+    const mainBlock = model.getObjectByName('mainblock');
+    if (mainBlock) {
+      const mb = new THREE.Box3().setFromObject(mainBlock);
+      cetBox.centreW = mb.max.z - mb.min.z;
+    }
+
+    // Clay pass: three matte clay tones so the facade reads like an architectural clay render.
+    //  - glass panels behind the window grids: dark, so the grids read
+    //  - window frames, sills, sunshades: lightest, catching the light
+    //  - walls, pillars, arch, canopy: mid clay
+    //  - the model's black material (sign lettering): darkest
+    const clayMat = (color, rough = 0.92) => {
+      const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, side: THREE.DoubleSide });
+      m.userData.baseColor = m.color.clone();
+      cetMaterials.push(m);
+      return m;
+    };
+    const clayBody = clayMat(CLAY);
+    const clayDark = clayMat(CLAY_DARK, 0.95);
+    const clayGlass = clayMat(new THREE.Color(0x5e5952), 0.7);
+    const clayTrim = clayMat(new THREE.Color(0xf3efe7));
+    const GLASS = /^window_main/;
+    const TRIM = /^(windowpanel|janalpadi|sidesunshade|fashionbands)/;
     model.traverse((child) => {
-      if (child.isMesh) {
-        child.material.transparent = true;
-        child.material.opacity = 0;
-        child.frustumCulled = false;
-        cetMeshes.push(child);
-      }
+      if (!child.isMesh) return;
+      child.frustumCulled = false;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      const src = [].concat(child.material)[0];
+      const lum = src && src.color ? src.color.r * 0.3 + src.color.g * 0.59 + src.color.b * 0.11 : 1;
+      if (lum < 0.15) child.material = clayDark;
+      else if (GLASS.test(child.name)) child.material = clayGlass;
+      else if (TRIM.test(child.name)) child.material = clayTrim;
+      else child.material = clayBody;
     });
 
-    cetGroup.add(model);
+    cetGroup.add(facade);
+    cetGroup.add(createCETTrees(cetBox));
+    cetGroup.visible = false; // revealed by scroll progress
     scene.add(cetGroup);
 
-    campusLights = createCampusLights();
-    campusLights.visible = false;
-    scene.add(campusLights);
-  } catch {
+    cetGround = createCETGround();
+    cetMaterials.push(cetGround.material);
+    cetGround.visible = false;
+    scene.add(cetGround);
+    createGroundFog();
+
+    // Key: warm sun from front-left, casting soft shadows across the facade and ground
+    cetKey = new THREE.DirectionalLight(0xfff0dc, 0);
+    cetKey.castShadow = true;
+    cetKey.shadow.mapSize.set(2048, 2048);
+    cetKey.shadow.bias = -0.0015;
+    cetKey.shadow.normalBias = 0.04;
+    cetKey.shadow.radius = 3;
+    scene.add(cetKey);
+    scene.add(cetKey.target);
+    // Fill: cool sky from above, warm clay bounce from the ground
+    cetHemi = new THREE.HemisphereLight(0xd9dde6, 0x7a6e60, 0);
+    scene.add(cetHemi);
+    // Rim: cool light from behind-right to lift the roofline off the night sky
+    cetRim = new THREE.DirectionalLight(0xb9c8ff, 0);
+    scene.add(cetRim);
+    scene.add(cetRim.target);
+    // Soft fill from front-right: weaker and cooler than the key, with blurrier shadows,
+    // so the left side gets its own shadows and modelling
+    cetFill = new THREE.DirectionalLight(0xe4ebff, 0);
+    cetFill.castShadow = true;
+    cetFill.shadow.mapSize.set(1024, 1024);
+    cetFill.shadow.bias = -0.004;
+    cetFill.shadow.normalBias = 0.12;
+    cetFill.shadow.radius = 6;
+    scene.add(cetFill);
+    scene.add(cetFill.target);
+
+    layoutCET();
+    // The model loads async: redraw at the current scroll progress so it isn't left hidden
+    updateScene(lastProgress);
+  } catch (err) {
+    console.error('CET model failed to load, using placeholder:', err);
     createCETPlaceholder();
   }
 }
 
+// Landscape: fit the whole facade to ~78% of the viewport width.
+// Portrait: frame the central block plus part of the window grids either side, letting the wings run off-screen.
+function layoutCET() {
+  if (!cetGroup || !camera || !cetBox) return;
+  const tanH = Math.tan((camera.fov * Math.PI) / 360);
+  const aspect = camera.aspect;
+  const portrait = aspect < 1;
+  const frac = portrait ? 1 : 0.78;
+  const fitW = portrait && cetBox.centreW ? Math.min(cetBox.w, cetBox.centreW * 2.2) : cetBox.w;
+  const camZ = 14;
+  const s = (2 * frac * tanH * aspect * camZ) / (fitW + frac * tanH * aspect * cetBox.d);
+  cetGroup.scale.setScalar(s);
+  const frontDist = camZ - (s * cetBox.d) / 2;
+  const visH = 2 * frontDist * tanH;
+  const H = s * cetBox.h;
+  cetLayout = { s, H, visH, camY: H / 2 + visH * 0.08 };
+
+  const W = s * cetBox.w;
+  const D = s * cetBox.d;
+  if (cetGround) cetGround.scale.setScalar(W * 1.6);
+  if (cetKey) {
+    cetKey.position.set(-W * 0.5, W * 0.4, W * 0.6);
+    cetKey.target.position.set(0, H * 0.3, 0);
+    const cam = cetKey.shadow.camera;
+    const r = W * 0.75;
+    cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
+    cam.near = 0.1; cam.far = W * 2.5;
+    cam.updateProjectionMatrix();
+  }
+  if (cetRim) {
+    cetRim.position.set(W * 0.5, H * 2.2, -D * 3);
+    cetRim.target.position.set(0, H * 0.5, 0);
+  }
+  if (cetFill) {
+    cetFill.position.set(W * 0.55, W * 0.3, W * 0.5);
+    cetFill.target.position.set(0, H * 0.3, 0);
+    const cam = cetFill.shadow.camera;
+    const r = W * 0.75;
+    cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
+    cam.near = 0.1; cam.far = W * 2.5;
+    cam.updateProjectionMatrix();
+  }
+  layoutFog(W, D, H);
+}
 function createCETPlaceholder() {
   cetGroup = new THREE.Group();
 
@@ -649,97 +978,86 @@ function animateCET(dt) {
 /* ── Scene Update (called from ScrollTrigger) ── */
 
 export function updateScene(progress) {
+  lastProgress = progress;
   if (!isReady) return;
 
   const p = progress;
+  const fy = cetLayout ? cetLayout.camY : 2.6;
 
-  /* Camera */
+  /* Camera: looks up at the sky, then descends to face the building head-on */
   const camPositions = [
-    { t: 0, pos: [0, 1, 12] },
-    { t: 0.3, pos: [0, 2.5, 10] },
-    { t: 0.55, pos: [0, 4, 7] },
-    { t: 0.75, pos: [0, 2.5, 5] },
-    { t: 1, pos: [0, 1.5, 4.5] },
+    { t: 0, pos: [0, 1, 14] },
+    { t: 0.25, pos: [0, 1.6, 14] },
+    { t: 0.55, pos: [0, 2.2, 14] },
+    { t: 0.8, pos: [0, fy, 14] },
+    { t: 1, pos: [0, fy, 14] },
   ];
-
   const camTargets = [
-    { t: 0, pos: [0, 7, -15] },
-    { t: 0.3, pos: [0, 4, -5] },
-    { t: 0.55, pos: [0, 1, 0] },
-    { t: 0.75, pos: [0, 0, 0] },
-    { t: 1, pos: [0, 0, 0] },
+    { t: 0, pos: [0, 11, -15] },
+    { t: 0.25, pos: [0, 8, -10] },
+    { t: 0.55, pos: [0, 5, -4] },
+    { t: 0.8, pos: [0, fy, 0] },
+    { t: 1, pos: [0, fy, 0] },
   ];
-
   const pos = interpolateKeyframes(camPositions, p);
   camera.position.set(pos[0], pos[1], pos[2]);
-
   const target = interpolateKeyframes(camTargets, p);
   camera.lookAt(target[0], target[1], target[2]);
 
-  /* Stars */
-  starBaseOpacity = smoothstep(p, 0, 0.35, 1, 0);
+  /* Stars dim as the clouds cover them; the moon recedes */
+  starBaseOpacity = smoothstep(p, 0.12, 0.5, 1, 0);
+  const moonO = smoothstep(p, 0.08, 0.35, 1, 0);
+  if (moonMesh) {
+    moonMesh.material.transparent = true;
+    moonMesh.material.opacity = moonO;
+    moonMesh.visible = moonO > 0.01;
+  }
+  if (moonGlow) {
+    moonGlow.material.opacity = moonO;
+    moonGlow.visible = moonO > 0.01;
+  }
 
-  /* Shooting stars - stop spawning after star phase */
   const starsActive = p < 0.35;
   for (const s of shootingStars) {
-    if (!starsActive && !s.active) {
-      s.material.opacity = 0;
-    }
-    if (!starsActive) {
-      s.spawnTimer = Infinity;
-    }
+    if (!starsActive && !s.active) s.material.opacity = 0;
+    if (!starsActive) s.spawnTimer = Infinity;
   }
 
-  /* Clouds */
-  const cloudAppear = smoothstep(p, 0.25, 0.5, 0, 1);
-  const cloudFade = smoothstep(p, 0.6, 0.8, 1, 0);
-  const cloudOpacity = Math.min(cloudAppear, cloudFade) * cloudAppear;
-
-  for (const cloudGroup of cloudsGroup.children) {
-    const targetOpacity = cloudOpacity * cloudGroup.userData.layerType;
-    if (cloudGroup.children.length > 0) {
-      cloudGroup.children[0].material.opacity = targetOpacity;
-    }
+  /* Cloud banks: every bank only ever moves upward. They climb from the bottom to cover the view
+     (descent), then keep rising out of the top to uncover the building. */
+  const exitWin = { back: [0.68, 0.9], mid: [0.64, 0.88], front: [0.6, 0.84] };
+  for (const g of cloudLayers) {
+    const { visH, mat, L } = g.userData;
+    const u = smoothstep(p, L.rise[0], L.rise[1], 0, 1);
+    const w = exitWin[L.name];
+    const c = smoothstep(p, w[0], w[1], 0, 1);
+    g.position.y = -visH / 2 + u * visH + c * 1.4 * visH;
+    mat.opacity = L.opacity * smoothstep(u, 0, 0.12, 0, 1);
   }
-
-  /* Clouds descend as they appear */
-  const descendProgress = smoothstep(p, 0.25, 0.6, 0, 1);
-  cloudDescendOffset = descendProgress * 12;
-
-  /* CET model */
-  if (cetGroup) {
-    const cetReveal = smoothstep(p, 0.6, 0.85, 0, 1);
-    const cetScale = smoothstep(p, 0.6, 0.9, 0, 0.2);
-    const easeScale = 1 - Math.pow(1 - cetScale, 3);
-    cetGroup.scale.set(easeScale, easeScale, easeScale);
-
-    const cetRotate = smoothstep(p, 0.6, 1, 0, Math.PI * -1);
-    cetGroup.rotation.y = cetRotate;
-
-    cetRevealValue = cetReveal;
-
-    cetGroup.traverse((child) => {
-      if (child.isMesh && child.material) {
-        child.material.opacity = child.userData?.isGlow
-          ? cetReveal * (0.2 + Math.sin(Date.now() * 0.002) * 0.1)
-          : cetReveal;
-      }
-    });
-
-    if (campusLights) {
-      campusLights.visible = cetReveal > 0;
-      const lightIntensity = Math.pow(cetReveal, 1.5) * 3;
-      campusLights.children.forEach((child) => {
-        if (child.isPointLight) {
-          child.intensity = lightIntensity;
-        }
-      });
+  /* Ground fog settles in at the base once the clouds have cleared */
+  const fogIn = smoothstep(p, 0.7, 0.92, 0, 1);
+  for (const f of fogSheets) f.material.opacity = f.userData.opacity * fogIn;
+  if (fogSheets.length) fogSheets[0].parent.visible = fogIn > 0.001;
+  /* Building: rises out of the ground behind the clouds, silhouette first, then lit clay */
+  if (cetGroup && cetLayout) {
+    const rise = smoothstep(p, 0.48, 0.8, 0, 1);
+    const showCET = p > 0.46;
+    cetGroup.visible = showCET;
+    if (cetGround) cetGround.visible = showCET;
+    cetGroup.position.y = (1 - rise) * -cetLayout.H * 0.9;
+    const tint = smoothstep(p, 0.52, 0.8, 0, 1);
+    for (const m of cetMaterials) {
+      if (m.userData.baseColor) m.color.copy(CET_DARK).lerp(m.userData.baseColor, tint);
     }
+    if (cetGround) cetGround.material.opacity = smoothstep(p, 0.55, 0.8, 0, 1);
+    if (cetKey) cetKey.intensity = 1.8 * smoothstep(p, 0.6, 0.85, 0, 1);
+    if (cetHemi) cetHemi.intensity = 0.45 * smoothstep(p, 0.55, 0.8, 0, 1);
+    if (cetRim) cetRim.intensity = 0.8 * smoothstep(p, 0.6, 0.85, 0, 1);
+    if (cetFill) cetFill.intensity = 1.0 * smoothstep(p, 0.6, 0.85, 0, 1);
   }
 }
 
-/* ── Helpers ── */
-
+/* Helpers */
 function smoothstep(t, a, b, va, vb) {
   if (t <= a) return va;
   if (t >= b) return vb;
