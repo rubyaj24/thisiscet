@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output (Vercel runs `vite build` on deploy)
+dist/
+
+# Raw source models; the site loads the web-optimised versions (*-web.glb)
+public/models/hat.glb
+
+# Local and editor files
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
