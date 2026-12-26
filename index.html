@@ -10,25 +10,8 @@
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body id="top" class="is-intro">
-  <!-- Trail bar (fixed top bar, visible once the chapters begin) -->
-  <header class="trail-bar" id="trail-bar" aria-label="The CET Trail">
-    <a class="trail-bar-brand" href="#top" aria-label="This is CET, back to top">
-      <span class="trail-bar-crest" aria-hidden="true">CET</span>
-    </a>
-    <p class="trail-bar-title">The <em>CET</em> Trail</p>
-    <div class="trail-bar-menu">
-      <button class="trail-bar-chapters" id="trail-chapters-btn" aria-expanded="false" aria-controls="trail-chapters-panel">Chapters</button>
-      <nav class="trail-chapters-panel" id="trail-chapters-panel" aria-label="Chapters" hidden>
-        <a href="#chapter-01"><span>01</span> Origin</a>
-        <a href="#chapter-02"><span>02</span> Dhwani</a>
-        <a href="#chapter-03"><span>03</span> Drishti</a>
-        <a href="#chapter-04"><span>04</span> Disha</a>
-        <a href="#chapter-05"><span>05</span> Sargam</a>
-      </nav>
-    </div>
-    <p class="trail-bar-stamps"><span class="trail-bar-stamps-label">Collect all<br>stamps</span><span class="trail-bar-stamps-count" id="trail-stamps-count">0/5</span></p>
-  </header>
-  <!-- Sub-nav: replaces the trail bar while inside a chapter's body -->
+
+  <!-- Sub-nav: chapter header, shown while inside a chapter -->
   <nav class="sub-nav" id="sub-nav" aria-label="Chapter sections">
     <a class="sub-nav-chapter" id="sub-nav-chapter" href="#top">
       <span class="sub-nav-thumb" id="sub-nav-thumb" aria-hidden="true"></span>
@@ -55,8 +38,10 @@
     <!-- Chapter content will be generated/loaded by main.js -->
   </main>
 
+  <!-- Fixed 3D backdrop for the opening (hero + achievement). Kept outside the pinned hero so it
+       stays fixed after the hero's pin ends (a transformed parent would make it scroll away). -->
+  <canvas id="hero-canvas"></canvas>
   <section class="hero" id="hero">
-    <canvas id="hero-canvas"></canvas>
 
     <div class="hero-overlay">
       <div class="hero-quote" id="hero-quote">
@@ -67,47 +52,40 @@
     </div>
   </section>
 
-
-  <!-- Welcome Section (M4-M7) -->
-  <section class="welcome" id="welcome" aria-label="Welcome to CET" data-stamp-unlocked="false">
-    <div class="welcome-inner">
-      <!-- Topo texture background -->
-      <div class="welcome-topo" aria-hidden="true"></div>
-      
-      <!-- Eyebrow: "WELCOME *To* CET" -->
-      <div class="welcome-eyebrow">
-        <span class="welcome-eyebrow-caps">WELCOME</span>
-        <span class="welcome-eyebrow-script">*To*</span>
-        <span class="welcome-eyebrow-caps">CET</span>
+  <!-- Act 01, Scene 5: Achievement. The graduation cap floats in front of the building and the
+       placement figures appear around it; then the cap lifts away into a point of light. -->
+  <section class="achievement" id="achievement" aria-labelledby="achievement-title">
+    <div class="ach-stage">
+      <div class="ach-shade" aria-hidden="true"></div>
+      <canvas class="ach-canvas" aria-hidden="true"></canvas>
+      <div class="ach-head">
+        <p class="ach-eyebrow">Placements <em>2026-27</em></p>
+        <h2 class="ach-title" id="achievement-title">Where CETians go next</h2>
       </div>
-      
-      <!-- Giant headline: brown on paper; a paper copy is revealed wherever Kerala passes behind it -->
-      <div class="welcome-headline-container">
-        <h1 class="welcome-headline welcome-headline-base">FROM KULATHOOR TO THE MOON</h1>
-      </div>
-      
-      <!-- Kerala silhouette (rises from the bottom, scrubbed by scroll). Coast on the west, Ghats on the east. -->
-      <div class="kerala-silhouette" aria-hidden="true">
-        <svg class="kerala-svg" viewBox="0 0 130 235" preserveAspectRatio="xMidYMax meet">
-          <path class="kerala-path" d="M2,6 L6,1 L9,5 L13,2 L16,8 L20,6 L24,12 L29,13 L36,24 L44,31 L50,40 L58,41 L65,44 L70,51 L68,60 L72,66 L80,72 L84,82 L91,88 L93,98 L90,106 L96,114 L98,124 L94,131 L104,130 L112,134 L121,136 L123,146 L119,156 L124,166 L122,178 L126,188 L122,198 L126,208 L121,216 L123,224 L116,231 L113,234 L104,226 L95,217 L86,206 L80,198 L81,188 L76,176 L71,163 L68,150 L63,137 L56,122 L50,108 L44,94 L38,80 L31,66 L24,52 L17,38 L10,24 L4,13 Z" />
-        </svg>
-      </div>
-      
-      <!-- Blue grain fill (Stage B) -->
-      <div class="welcome-blue-fill" aria-hidden="true"></div>
-
-      <!-- Paper-coloured headline, masked to the same Kerala shape and position as the silhouette -->
-      <div class="welcome-invert" aria-hidden="true">
-        <div class="welcome-headline-container">
-          <p class="welcome-headline welcome-headline-paper">FROM KULATHOOR TO THE MOON</p>
+      <dl class="ach-stats">
+        <div class="ach-stat s1">
+          <dt>Highest package</dt>
+          <dd class="ach-num" aria-hidden="true">&#8377;<span data-count="46">46</span><small>LPA</small></dd>
+          <dd class="visually-hidden">&#8377;46 LPA</dd>
         </div>
-      </div>
-      <!-- Paper-coloured headline over the full blue fill (Stage B) -->
-      <div class="welcome-invert-full" aria-hidden="true">
-        <div class="welcome-headline-container">
-          <p class="welcome-headline welcome-headline-paper">FROM KULATHOOR TO THE MOON</p>
+        <div class="ach-stat s2">
+          <dt>Average package</dt>
+          <dd class="ach-num" aria-hidden="true">&#8377;<span data-count="8">8</span><small>LPA</small></dd>
+          <dd class="visually-hidden">&#8377;8 LPA</dd>
         </div>
+        <div class="ach-stat s3">
+          <dt>Students placed</dt>
+          <dd class="ach-num" aria-hidden="true">~<span data-count="450">450</span></dd>
+          <dd class="visually-hidden">about 450</dd>
+        </div>
+      </dl>
+      <p class="ach-note">2026-27 season, figures as of mid-December 2026. Recruitment runs until April. Source: CET placement officer Prof. Mathew John, via <a href="https://www.newindianexpress.com/states/kerala/2026/Dec/23/cet-records-502-placement-offers-by-december-nearly-double-last-years-tally-for-same-period" target="_blank" rel="noopener">The New Indian Express, 23 Dec 2026</a>. To be confirmed with the college before launch.</p>
+      <p class="ach-handoff">Every one of these journeys began <span>in 1939</span></p>
+      <!-- Coastline handoff: Origin's contour paper rises over the night as land; the copy turns brown where it passes -->
+      <div class="ach-land" aria-hidden="true">
+        <p class="ach-handoff">Every one of these journeys began <span>in 1939</span></p>
       </div>
+      <svg class="ach-land-svg" aria-hidden="true" width="0" height="0"><defs><clipPath id="ach-land-clip" clipPathUnits="userSpaceOnUse" clip-rule="evenodd"><path clip-rule="evenodd" d="M0 0Z"/></clipPath></defs></svg>
     </div>
   </section>
 
@@ -538,6 +516,8 @@
       </div>
     </div>
   </section>
+
+
 
   <!-- Story Screen (M12-M13) -->
   <section class="story-screen" id="story-screen" aria-label="Story view" hidden>

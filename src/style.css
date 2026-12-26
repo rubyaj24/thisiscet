@@ -1341,6 +1341,7 @@ body::after {
   background-image: url('/textures/topo.svg');
   background-size: cover;
   background-position: center;
+  background-attachment: fixed; /* contours are pinned to the viewport, so every section shows the same static map */
   z-index: 0;
 }
 
@@ -1443,7 +1444,11 @@ body::after {
   position: absolute;
   inset: 0;
   background: var(--blue);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+  background-image: url('/textures/topo-light.svg'), url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+  background-size: cover, auto;
+  background-position: center, 0 0;
+  background-repeat: no-repeat, repeat;
+  background-attachment: fixed, scroll;
   opacity: var(--fill);
   z-index: 4;
   pointer-events: none;
@@ -1809,146 +1814,30 @@ body::after {
   white-space: nowrap;
 }
 
-.trail-bar {
-  position: fixed;
-  inset: 0 0 auto 0;
-  height: var(--trail-bar-h);
-  z-index: 200;
-  display: flex;
-  align-items: stretch;
-  background: var(--paper-warm);
-  color: var(--brown);
-  border-bottom: 1px solid rgba(90, 79, 66, 0.15);
-  transform: translateY(-100%);
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.trail-bar.is-visible { transform: translateY(0); }
-
-.trail-bar-brand {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  padding-left: 1.25rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.trail-bar-crest {
-  font-family: 'Akira Expanded', sans-serif;
-  font-size: 1.1rem;
-  letter-spacing: 0.08em;
-}
-
-.trail-bar-title {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  font-family: 'Akira Expanded', sans-serif;
-  font-size: 0.95rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.trail-bar-title em {
-  font-family: 'Dancing Script', cursive;
-  font-style: normal;
-  font-weight: 700;
-  font-size: 1.5rem;
-  text-transform: none;
-}
-
-.trail-bar-menu {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-}
-
-.trail-bar-chapters {
-  min-width: 44px;
-  padding: 0 1.25rem;
-  border: 0;
-  border-left: 1px solid rgba(90, 79, 66, 0.15);
-  background: transparent;
-  color: inherit;
-  font: 800 0.7rem 'Inter', sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.trail-bar-chapters:hover { background: rgba(90, 79, 66, 0.07); }
-
-.trail-chapters-panel {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  min-width: 220px;
-  display: flex;
-  flex-direction: column;
-  background: var(--paper-warm);
-  border: 1px solid rgba(90, 79, 66, 0.15);
-  border-top: 0;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-}
-
-.trail-chapters-panel[hidden] { display: none; }
-
-.trail-chapters-panel a {
-  padding: 0.9rem 1.25rem;
-  color: var(--brown);
-  font: 800 0.8rem 'Inter', sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.trail-chapters-panel a span { opacity: 0.5; margin-right: 0.5rem; }
-.trail-chapters-panel a:hover { background: rgba(90, 79, 66, 0.08); }
-
-.trail-bar-stamps {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0 1.25rem;
-  background: var(--stamp);
-  color: var(--brown);
-}
-
-.trail-bar-stamps-label {
-  font: 800 0.6rem/1.15 'Inter', sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.trail-bar-stamps-count {
-  font-family: 'Anton', sans-serif;
-  font-size: 1.6rem;
-}
-
-.trail-bar a:focus-visible,
-.trail-bar button:focus-visible {
-  outline: 2px solid var(--brown);
-  outline-offset: -4px;
-}
-
 /* ── Chapter hero (full-bleed photo that shrinks into a postcard) ── */
 
 .chapter-hero {
   position: relative;
+  /* full-bleed: escape the chapter padding so the contour paper runs edge to edge */
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  margin-top: -4rem;
   height: 220vh;
 }
 
 .chapter-hero-pin {
   position: sticky;
   top: 0;
+  z-index: 2;
   height: 100vh;
-  overflow: hidden;
+  /* clip the sides and top, but let the tilted card and its shadow spill onto the
+     paper below instead of being cut off in a straight line */
+  overflow: visible;
+  clip-path: inset(0 0 -200px 0);
   background:
     radial-gradient(ellipse at 50% 55%, rgba(90, 79, 66, 0.06), transparent 60%),
-    url('/textures/topo.svg') center / cover no-repeat,
+    url('/textures/topo.svg') center / cover no-repeat fixed,
     var(--paper-warm);
 }
 
@@ -1956,7 +1845,9 @@ body::after {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 0 solid #F8F2DD;
+  /* postcard frame in the chapter's dark tone */
+  border: clamp(8px, 0.9vw, 14px) solid var(--trail-bg, #2a1d12);
+  box-shadow: 0 30px 60px -30px rgba(40, 28, 16, 0.45);
   will-change: transform;
 }
 
@@ -2001,7 +1892,8 @@ body::after {
   line-height: 1;
 }
 
-.chapter-hero .chapter-hero-name {
+.chapter-hero .chapter-hero-name,
+.chapter-switch .chapter-hero-name {
   margin: 0.25rem 0 0;
   font-size: clamp(3.5rem, 13vw, 11rem);
   line-height: 1;
@@ -2068,15 +1960,38 @@ body::after {
 }
 
 @media (max-width: 640px) {
-  .trail-bar-title { display: none; }
-  .trail-bar-stamps { padding: 0 0.75rem; }
-  .trail-bar-stamps-label { display: none; }
   .chapter-hero-edge-label { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .chapter-hero { height: 100vh; }
-  .trail-bar { transition: none; }
+}
+
+/* Chapter switch overlay: tilted strip of postcards on the chapter's dark tone */
+.chapter-switch {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  overflow: hidden;
+  cursor: progress;
+}
+
+.chapter-switch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/textures/topo-light.svg') center / cover no-repeat, var(--switch-bg, #2a1d12);
+  opacity: var(--switch-bg-a, 0);
+}
+
+.chapter-switch-track {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+
+.chapter-switch .chapter-hero-card {
+  transform-origin: 50% 50%;
 }
 
 /* ── Chapter body on paper: readable dark text ── */
@@ -2190,7 +2105,8 @@ body::after {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--collage-bg, #be185d);
+  /* same contour map as the paper layers, in a light stroke, so it carries on behind the photos */
+  background: url('/textures/topo-light.svg') center / cover no-repeat fixed, var(--collage-bg, #be185d);
   color: #F8F2DD;
 }
 
@@ -2270,6 +2186,49 @@ body::after {
   transition: opacity 0.8s ease-out;
 }
 .collage-3d.is-ready { opacity: 1; }
+/* Viewport-wide version: fixed inside the chapter's stacking context, so the masks can float
+   past the collage frame over the next section but stay under the sub-nav and overlays */
+.collage-3d.is-floating {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+}
+
+/* Status chip shown while the 3D model downloads */
+.collage-loader {
+  position: absolute;
+  top: 5.5rem;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgba(11, 13, 18, 0.35);
+  color: #F8F2DD;
+  font: 800 0.65rem 'Inter', sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  transition: opacity 0.5s ease-out;
+  pointer-events: none;
+}
+.collage-loader.is-done { opacity: 0; }
+.collage-loader-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(248, 242, 221, 0.35);
+  border-top-color: #F8F2DD;
+  animation: collage-spin 0.8s linear infinite;
+}
+@keyframes collage-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .collage-loader-ring { animation: none; border-top-color: rgba(248, 242, 221, 0.35); }
+}
 @media (prefers-reduced-motion: reduce) {
   .collage-3d { transition: none; }
 }
@@ -2307,6 +2266,29 @@ body::after {
   padding: 5rem 1.5rem 7rem;
   background: var(--trail-bg, #4a0e2b);
   color: #F8F2DD;
+}
+
+/* Torn-paper edge into the stories: the trail sheet tears off and shows a pale paper core,
+   like the Welcome edge into Origin. ::before is the fibre layer, ::after the sheet itself.
+   The x offset differs from Welcome's so the two tears don't look stamped from one die. */
+.chapter-trail::before,
+.chapter-trail::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -40px; /* 4px overlap with the sheet so no seam shows */
+  height: 44px;
+  z-index: 5;
+  pointer-events: none;
+  -webkit-mask: url('/textures/torn-fiber.svg') repeat-x 170px 0 / 480px 44px;
+          mask: url('/textures/torn-fiber.svg') repeat-x 170px 0 / 480px 44px;
+  background: #FFFCF5;
+}
+.chapter-trail::after {
+  -webkit-mask-image: url('/textures/torn-edge.svg');
+          mask-image: url('/textures/torn-edge.svg');
+  background: var(--trail-bg, #4a0e2b);
 }
 
 .trail-grid {
@@ -2474,7 +2456,7 @@ body::after {
   .trail-map-line { stroke-dashoffset: 0; }
 }
 
-/* ── Sub-nav (replaces the trail bar inside a chapter) ── */
+/* ── Sub-nav (chapter header, shown inside a chapter) ── */
 
 .sub-nav {
   position: fixed;
@@ -2492,7 +2474,6 @@ body::after {
 }
 
 .sub-nav.is-visible { transform: translateY(0); }
-.trail-bar.is-swapped { transform: translateY(-100%); }
 
 .sub-nav-chapter {
   flex: 1;
@@ -3088,3 +3069,150 @@ body::after {
   opacity: 0.6;
 }
 .footer-credits a { color: inherit; text-decoration: underline; }
+
+/* -- Act 01, Scene 5: Achievement (graduation cap + placement figures) -- */
+.achievement { position: relative; z-index: 10; height: 100vh; height: 100svh; color: #f4efe6; }
+.ach-stage { position: relative; height: 100%; overflow: hidden; }
+.ach-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(5,7,13,.55), rgba(5,7,13,.92) 75%); opacity: 0; }
+.ach-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s ease; }
+.ach-canvas.is-ready { opacity: 1; }
+.ach-head { position: absolute; left: 0; right: 0; top: 13%; text-align: center; padding: 0 20px; opacity: 0; }
+.ach-eyebrow { margin: 0 0 6px; font: 800 12px/1 'Inter', sans-serif; letter-spacing: .22em; text-transform: uppercase; color: rgba(244,239,230,.72); }
+.ach-eyebrow em { margin-left: 8px; font-family: 'Dancing Script', cursive; font-style: normal; font-weight: 700; font-size: 28px; letter-spacing: 0; text-transform: none; color: #f7d04a; }
+.ach-title { margin: 0; font-family: 'Anton', sans-serif; font-weight: 400; text-transform: uppercase; font-size: clamp(34px, 6vw, 72px); line-height: 1; color: #fff6e4; text-shadow: 0 4px 40px rgba(0,0,0,.5); }
+.ach-stats { margin: 0; }
+.ach-stat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; opacity: 0; }
+.ach-stat dt { order: 2; font: 800 11px/1.2 'Inter', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(244,239,230,.75); }
+.ach-stat dt::before { content: ''; display: block; width: 34px; height: 2px; margin: 0 auto 10px; background: #f7d04a; }
+.ach-stat dd { margin: 0; }
+.ach-num { order: 1; font-family: 'Anton', sans-serif; font-size: clamp(44px, 6.4vw, 92px); line-height: 1; color: #fff6e4; font-variant-numeric: tabular-nums; text-shadow: 0 4px 30px rgba(0,0,0,.5); }
+.ach-num small { margin-left: 6px; font: 800 13px/1 'Inter', sans-serif; letter-spacing: .14em; color: #f7d04a; vertical-align: .9em; }
+.ach-stat.s1 { left: 9%; top: 44%; }
+.ach-stat.s2 { right: 9%; top: 44%; }
+.ach-stat.s3 { left: 50%; bottom: 13%; transform: translateX(-50%); }
+.ach-note { position: absolute; left: 50%; bottom: 3.5%; width: min(720px, 90%); transform: translateX(-50%); margin: 0; text-align: center; font-size: 11px; line-height: 1.55; color: rgba(244,239,230,.55); opacity: 0; }
+.ach-note a { color: #f7d04a; text-decoration: underline; }
+.ach-handoff { position: absolute; left: 0; right: 0; top: 58%; margin: 0; text-align: center; padding: 0 20px; font: 800 12px/1.4 'Inter', sans-serif; letter-spacing: .24em; text-transform: uppercase; color: rgba(244,239,230,.75); opacity: 0; }
+.ach-handoff span { display: block; margin-top: 6px; font-family: 'Anton', sans-serif; font-weight: 400; font-size: clamp(40px, 7vw, 88px); letter-spacing: .02em; color: #fff6e4; }
+@media (max-width: 719px) {
+  .ach-head { top: 11%; }
+  .ach-stat { gap: 6px; }
+  .ach-stat.s1, .ach-stat.s2, .ach-stat.s3 { top: auto; bottom: 17%; right: auto; transform: none; width: 33.33%; }
+  .ach-stat.s1 { left: 0; }
+  .ach-stat.s2 { left: 33.33%; }
+  .ach-stat.s3 { left: 66.66%; }
+  .ach-num { font-size: clamp(30px, 9vw, 40px); }
+  .ach-num small { font-size: 10px; margin-left: 3px; }
+  .ach-stat dt { font-size: 9.5px; letter-spacing: .12em; }
+  .ach-note { bottom: 4%; font-size: 10px; }
+}
+/* No motion: everything shown as a still frame */
+.achievement.is-static .ach-shade { opacity: 1; }
+.achievement.is-static .ach-head, .achievement.is-static .ach-stat, .achievement.is-static .ach-note { opacity: 1; }
+.achievement.is-static .ach-handoff { display: none; }
+.achievement.is-static .ach-land { display: none; }
+/* Coastline handoff into Origin: same paper as .chapter-hero-pin so the join is invisible */
+.ach-land {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  clip-path: url(#ach-land-clip);
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(90, 79, 66, 0.06), transparent 60%),
+    url('/textures/topo.svg') center / cover no-repeat,
+    var(--paper-warm);
+}
+.ach-land.is-done { clip-path: none; }
+.ach-land .ach-handoff { opacity: 1; color: rgba(90, 79, 66, .8); }
+.ach-land .ach-handoff span { color: var(--brown, #5a4f42); }
+.ach-land-svg { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ── Story carousel: full-bleed rounded card (overrides the split layout above) ── */
+.chapter-story-carousel { max-width: 1400px; padding: 0 clamp(.75rem, 2vw, 1.5rem); }
+.sc-card { position: relative; border-radius: 22px; overflow: hidden; background: #1a1a1a; isolation: isolate; box-shadow: 0 30px 60px -30px rgba(11,13,18,.55); }
+.sc-card .sc-stage { height: clamp(520px, 78svh, 760px); }
+.sc-card .sc-slide { display: block; position: relative; gap: 0; }
+.sc-card .sc-photo { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; background: #222; }
+.sc-card .sc-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(11,13,18,.45), rgba(11,13,18,.25) 40%, rgba(11,13,18,.7)); }
+.sc-card .sc-copy { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 64px 28px 96px; gap: 0; }
+
+/* shield badge */
+.sc-card .sc-label { display: grid; place-items: center; width: 62px; height: 72px; margin: 0 0 18px; padding-top: 4px; color: var(--paper); font-family: 'Inter', sans-serif; letter-spacing: .08em;
+  background: rgba(11,13,18,.35); border: 2px solid var(--paper); border-radius: 50% 50% 46% 46% / 38% 38% 62% 62%; line-height: 1; }
+.sc-card .sc-label span { font-size: 9px; font-weight: 800; text-transform: uppercase; }
+.sc-card .sc-label b { font-family: 'Anton', sans-serif; font-weight: 400; font-size: 28px; letter-spacing: 0; margin-top: -10px; }
+
+.sc-card .sc-title { margin: 0 0 26px; max-width: 14ch; font-size: clamp(2.6rem, 11vw, 5.6rem); line-height: .94; color: var(--paper); text-shadow: 0 2px 24px rgba(0,0,0,.35); }
+.sc-card .sc-read { background: #f7d04a; color: var(--ink); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: .8rem; padding: 0 1.6rem; min-height: 48px; box-shadow: 0 0 0 3px rgba(247,208,74,.3); }
+.sc-card .sc-read:hover { background: #fff6e4; }
+
+/* segment progress */
+.sc-segs { position: absolute; z-index: 3; top: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; width: min(260px, 60%); }
+.sc-segs span { flex: 1; height: 3px; border-radius: 2px; background: rgba(244,239,230,.4); transition: background .4s ease; }
+.sc-segs span.is-on { background: #f7d04a; }
+/* autoplay: the current segment fills up until the next story */
+.sc-segs span { position: relative; overflow: hidden; }
+.sc-segs span.is-current::after { content: ''; position: absolute; inset: 0; background: #f7d04a; transform-origin: 0 50%; transform: scaleX(var(--fill, 0)); }
+
+/* Landmass transition (see land() in main.js): the new story is clipped to a rising coastline
+   while the old one stays fully shown underneath */
+.sc-card .sc-stage { position: relative; }
+.sc-land { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sc-land-mode .sc-photo,
+.sc-land-mode .is-active .sc-photo { clip-path: none; transition: none; }
+.sc-slide.is-under { z-index: 1; opacity: 1; visibility: visible; transition: none; }
+.sc-slide.is-under .sc-copy > * { opacity: 1; transform: none; transition: none; }
+.sc-slide.is-under .sc-photo img { transform: scale(1); transition: none; }
+
+/* pause / play for the automatic stories */
+.sc-count { margin-left: auto; }
+.sc-play { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0 0.75rem; border: 1px solid rgba(90, 79, 66, 0.3); border-radius: 999px; background: transparent; color: var(--brown);
+  font: 700 0.68rem/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: background 0.25s ease, border-color 0.25s ease; }
+.sc-play span { font-size: 0.55rem; letter-spacing: 0.02em; }
+.sc-play:hover { background: rgba(255, 255, 255, 0.6); border-color: var(--sc-accent); }
+.sc-play:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+
+/* diamond prev / next */
+.chapter .sc-card .story-carousel-nav.sc-diamond { position: absolute; z-index: 3; bottom: 22px; width: auto; height: auto; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: var(--paper);
+  display: inline-flex; align-items: center; gap: 12px; font: 800 11px/1 'Inter', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.chapter .sc-card .story-carousel-nav.sc-diamond:hover { background: none; }
+.sc-diamond.prev { left: 20px; }
+.sc-diamond.next { right: 20px; }
+.sc-diamond i { position: relative; display: grid; place-items: center; width: 44px; height: 44px; font-style: normal; font-size: 16px; color: var(--paper); z-index: 0; }
+.sc-diamond i::before { content: ''; position: absolute; inset: 6px; z-index: -1; transform: rotate(45deg); border: 1.5px solid rgba(244,239,230,.85); background: rgba(11,13,18,.3); border-radius: 4px; transition: background .25s ease, border-color .25s ease; }
+.sc-diamond:hover i { color: var(--ink); }
+.sc-diamond:hover i::before { background: #f7d04a; border-color: #f7d04a; }
+.chapter .sc-card .story-carousel-nav.sc-diamond:focus-visible { outline: 2px solid #f7d04a; outline-offset: 4px; }
+
+.sc-controls { justify-content: center; margin-top: 1rem; }
+@media (min-width: 900px) {
+  .chapter .sc-card .story-carousel-nav.sc-diamond { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .sc-diamond.prev { left: 28px; }
+  .sc-diamond.next { right: 28px; }
+}
+@media (max-width: 720px) {
+  .sc-card { border-radius: 18px; }
+  .sc-card .sc-copy { padding: 56px 20px 100px; }
+  .sc-card .sc-title { font-size: clamp(2.4rem, 12vw, 3.4rem); }
+  .sc-thumb { flex: 0 0 72%; }
+}
+
+@media (max-width: 720px) { .sc-diamond span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* ── Collage reveal: paper headline first, chapter colour tears up over it ── */
+.collage-wrap { position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: 230vh; height: 230svh; }
+.collage-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); }
+.collage-paper { position: absolute; inset: 0; display: grid; place-items: center; background: var(--paper-warm) url('/textures/topo.svg') center / cover no-repeat fixed; color: var(--brown); }
+.collage-paper .collage-copy { position: relative; padding: 8rem 1.5rem; text-align: center; }
+.collage-paper .collage-title,
+.collage-paper .collage-eyebrow { color: var(--brown); }
+.collage-stage { --ty: 100vh; }
+.collage-stage .chapter-collage { position: absolute; inset: 0; left: 0; width: 100%; margin: 0; min-height: 0; z-index: 1; }
+.collage-wrap.is-land-done .chapter-collage { clip-path: none !important; }
+/* Holds only the clipPath for the colour layer */
+.collage-land { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.collage-wrap.is-static { height: auto; }
+.collage-wrap.is-static .collage-stage { position: relative; height: auto; }
+.collage-wrap.is-static .collage-paper,
+.collage-wrap.is-static .collage-land { display: none; }
+.collage-wrap.is-static .chapter-collage { position: relative; min-height: 100svh; clip-path: none; }
+@media (max-width: 640px) { .collage-stage .chapter-collage { min-height: 0; } }
+.collage-paper { z-index: 0; isolation: isolate; }

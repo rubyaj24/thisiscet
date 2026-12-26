@@ -9,6 +9,14 @@ const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 
 const canvas = document.getElementById('hero-canvas');
 init(canvas);
+// Set once the visitor is past the opening (hero + achievement): the 3D backdrop is hidden and
+// stops rendering, since every later section covers it or should not show it.
+let heroSceneHidden = false;
+function setHeroSceneHidden(v) {
+  if (v === heroSceneHidden) return;
+  heroSceneHidden = v;
+  canvas.style.visibility = v ? 'hidden' : '';
+}
 
 // Hide preloader when scene is ready
 const preloader = document.getElementById('preloader');
@@ -97,6 +105,8 @@ if (prefersReducedMotion) {
   // Draw the opening frame immediately (ScrollTrigger only reports on scroll)
   applyHero(heroTrigger.progress);
 }
+// Created straight after the hero so its pin is measured in page order
+initAchievement();
 ScrollTrigger.refresh();
 
 window.addEventListener('resize', () => {
@@ -173,7 +183,7 @@ function animate(time) {
     const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 0.016;
     lastTime = time;
 
-    if (isReady) {
+    if (isReady && !heroSceneHidden) {
       tick(dt);
       renderer.render(scene, camera);
     }
@@ -534,7 +544,7 @@ function buildChapterStories() {
       slide.innerHTML = `
         <div class="sc-photo"><img src="${storyImg(id, i, 'lg')}" alt="" loading="lazy" decoding="async" width="1200" height="900"></div>
         <div class="sc-copy">
-          <p class="sc-label">Story ${pad2(i + 1)}</p>
+          <p class="sc-label"><span>Story</span><b>${pad2(i + 1)}</b></p>
           <h3 class="sc-title">${title}</h3>
           <button type="button" class="sc-read">Read story <span aria-hidden="true">&rarr;</span></button>
         </div>`;
@@ -556,22 +566,121 @@ function buildChapterStories() {
 
     const controls = document.createElement('div');
     controls.className = 'sc-controls';
-    if (prevBtn) controls.appendChild(prevBtn);
     controls.appendChild(thumbs);
-    if (nextBtn) controls.appendChild(nextBtn);
-    root.append(head, stage, controls);
+
+    // Full-bleed card: segment progress on top, diamond prev/next at the sides
+    const card = document.createElement('div');
+    card.className = 'sc-card';
+    const segs = document.createElement('div');
+    segs.className = 'sc-segs';
+    segs.setAttribute('aria-hidden', 'true');
+    segs.innerHTML = titles.map(() => '<span></span>').join('');
+    if (prevBtn) { prevBtn.classList.add('sc-diamond'); prevBtn.innerHTML = '<i aria-hidden="true">&larr;</i><span>Prev. story</span>'; }
+    if (nextBtn) { nextBtn.classList.add('sc-diamond'); nextBtn.innerHTML = '<span>Next story</span><i aria-hidden="true">&rarr;</i>'; }
+    card.append(stage, segs);
+    if (prevBtn) card.appendChild(prevBtn);
+    if (nextBtn) card.appendChild(nextBtn);
+    root.append(head, card, controls);
 
     let current = -1;
     const countNow = head.querySelector('.sc-count-now');
-    function go(n, dir) {
+    const segEls = [...segs.querySelectorAll('span')];
+    const landMode = !reduceMotion;
+    if (landMode) root.classList.add('sc-land-mode');
+
+    // ── Landmass transition ──
+    // Same coastline as the chapter collage: the next story spreads over the current one as
+    // land rising from a falling sea level (islands ahead of the coast, lakes left inside it),
+    // traced with marching squares into an SVG clip path. The land grows out from the centre
+    // of the card towards the edges. The old story stays put underneath.
+    const clipId = `sc-land-${chapterIndex}`;
+    const landSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    landSvg.setAttribute('class', 'sc-land');
+    landSvg.setAttribute('aria-hidden', 'true');
+    landSvg.innerHTML = `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse" clip-rule="evenodd"><path clip-rule="evenodd"/></clipPath></defs>`;
+    const landPath = landSvg.querySelector('path');
+    stage.appendChild(landSvg);
+    let field = null, fieldKey = '', landing = null;
+    // The height field is cached per card size (building it takes a few tens of ms)
+    const getField = () => {
+      const w = stage.clientWidth, h = stage.clientHeight, key = `${w}x${h}`;
+      if (!field || fieldKey !== key) { field = buildField(w, h, 23.7 + chapterIndex * 9.1, true); fieldKey = key; }
+      return field;
+    };
+    function land(toSlide, fromSlide, d) {
+      if (landing) landing.progress(1);
+      const F = getField();
+      fromSlide.classList.add('is-under');
+      const s = { t: 0 };
+      const draw = () => {
+        const level = F.max + 0.01 - s.t * (F.max - F.min + 0.02);
+        landPath.setAttribute('d', s.t <= 0.002 ? 'M0 0Z' : coastPath(F, level));
+      };
+      draw();
+      toSlide.style.clipPath = `url(#${clipId})`;
+      landing = gsap.to(s, {
+        t: 1, duration: 1.4, ease: 'power1.inOut', onUpdate: draw,
+        onComplete: () => {
+          toSlide.style.clipPath = '';
+          fromSlide.classList.remove('is-under');
+          landing = null;
+        },
+      });
+    }
+
+    // ── Autoplay ──
+    // Stories move on by themselves every few seconds while the card is on screen. They pause
+    // on hover or keyboard focus, while a story is open, in a background tab, or with the pause
+    // button; reduced motion turns autoplay off.
+    const AUTO_S = 7;
+    let timer = null, hovered = false, focused = false, inView = false, userPaused = false;
+    const storyScreenEl = document.getElementById('story-screen');
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'sc-play';
+    if (!reduceMotion) head.appendChild(playBtn);
+    const canRun = () => !reduceMotion && !userPaused && inView && !hovered && !focused
+      && !document.hidden && (!storyScreenEl || storyScreenEl.hidden);
+    function syncPlay() {
+      playBtn.setAttribute('aria-pressed', String(userPaused));
+      playBtn.setAttribute('aria-label', userPaused ? 'Play stories automatically' : 'Pause automatic stories');
+      playBtn.innerHTML = userPaused
+        ? '<span aria-hidden="true">&#9654;</span> Play'
+        : '<span aria-hidden="true">&#10074;&#10074;</span> Pause';
+      if (!timer) return;
+      if (canRun()) timer.resume(); else timer.pause();
+    }
+    function restartTimer() {
+      if (reduceMotion) return;
+      if (timer) timer.kill();
+      const seg = segEls[current];
+      seg.style.setProperty('--fill', 0);
+      timer = gsap.to(seg, {
+        '--fill': 1, duration: AUTO_S, ease: 'none', paused: true,
+        onComplete: () => go(current + 1, 1, true),
+      });
+      syncPlay();
+    }
+
+    // Keep the active thumbnail in view by scrolling the strip sideways only (never the page)
+    const centreTab = (tab) => {
+      const tr = tab.getBoundingClientRect(), sr = thumbs.getBoundingClientRect();
+      const left = thumbs.scrollLeft + (tr.left - sr.left) - (thumbs.clientWidth - tr.width) / 2;
+      thumbs.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' });
+    };
+
+    function go(n, dir, auto = false) {
       n = (n + total) % total;
       if (n === current) return;
       const d = dir || (n > current ? 1 : -1);
       root.style.setProperty('--sc-dir', d);
+      // Automatic changes are not announced; ones the visitor asks for are
+      stage.setAttribute('aria-live', auto ? 'off' : 'polite');
+      if (landMode && current >= 0) land(slides[n], slides[current], d);
       slides.forEach((s, k) => {
         const on = k === n;
         s.classList.toggle('is-active', on);
-        s.classList.toggle('is-leaving', k === current && !on);
+        s.classList.toggle('is-leaving', !landMode && k === current && !on);
         s.toggleAttribute('inert', !on);
         s.setAttribute('aria-hidden', String(!on));
       });
@@ -579,13 +688,37 @@ function buildChapterStories() {
         t.setAttribute('aria-selected', String(k === n));
         t.tabIndex = k === n ? 0 : -1;
       });
-      if (current >= 0) {
-        tabs[n].scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
+      if (current >= 0) centreTab(tabs[n]);
       countNow.textContent = pad2(n + 1);
+      segEls.forEach((s, k) => {
+        s.classList.toggle('is-on', reduceMotion ? k <= n : k < n);
+        s.classList.toggle('is-current', !reduceMotion && k === n);
+        if (k !== n) s.style.removeProperty('--fill');
+      });
       current = n;
+      restartTimer();
     }
     go(0);
+
+    if (!reduceMotion) {
+      playBtn.addEventListener('click', () => { userPaused = !userPaused; syncPlay(); });
+      card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovered = true; syncPlay(); } });
+      card.addEventListener('pointerleave', () => { hovered = false; syncPlay(); });
+      root.addEventListener('focusin', (e) => { if (e.target !== playBtn) { focused = true; syncPlay(); } });
+      root.addEventListener('focusout', (e) => {
+        if (!root.contains(e.relatedTarget) || e.relatedTarget === playBtn) { focused = false; syncPlay(); }
+      });
+      document.addEventListener('visibilitychange', syncPlay);
+      if (storyScreenEl) new MutationObserver(syncPlay).observe(storyScreenEl, { attributes: true, attributeFilter: ['hidden'] });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((es) => {
+          inView = es[es.length - 1].isIntersecting;
+          // Build the coastline field while idle, so the first change doesn't stall
+          if (inView && !field) (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(() => getField());
+          syncPlay();
+        }, { threshold: 0.5 }).observe(card);
+      }
+    }
 
     prevBtn && prevBtn.addEventListener('click', () => go(current - 1, -1));
     nextBtn && nextBtn.addEventListener('click', () => go(current + 1, 1));
@@ -738,69 +871,327 @@ function renderTrailStops(list) {
 document.addEventListener('DOMContentLoaded', initStoryScreen);
 
 
-// Trail bar + chapter heroes
-function initTrailBar() {
-  const bar = document.getElementById('trail-bar');
-  if (!bar) return;
+// Chapter heroes
+// Chapter switch: clicking prev/next pulls back to a tilted strip of chapter postcards on the
+// chapter's dark tone, slides along it to the target, then drops back in on the target hero.
+let chapterSwitching = false;
 
-  // Show the bar once the chapters begin
-  ScrollTrigger.create({
-    trigger: '#chapter-01',
-    start: 'top 80%',
-    onToggle: (self) => bar.classList.toggle('is-visible', self.isActive || self.progress === 1),
+function switchChapter(fromHero, toHero) {
+  const heroes = [...document.querySelectorAll('[data-chapter-hero]')];
+  const from = heroes.indexOf(fromHero);
+  const to = heroes.indexOf(toHero);
+  const heroTop = (h) => h.getBoundingClientRect().top + window.scrollY;
+  const focusTarget = () => toHero.querySelector('.chapter-hero-name')?.focus({ preventScroll: true });
+
+  if (prefersReducedMotion || chapterSwitching || from < 0 || to < 0) {
+    if (!chapterSwitching) { lenis.scrollTo(heroTop(toHero), { immediate: true, force: true }); focusTarget(); }
+    return;
+  }
+  chapterSwitching = true;
+  lenis.stop();
+
+  const srcCard = fromHero.querySelector('.chapter-hero-card');
+  const bg = getComputedStyle(toHero.closest('.chapter')).getPropertyValue('--trail-bg').trim() || '#2a1d12';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'chapter-switch';
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.style.setProperty('--switch-bg', bg);
+  const track = document.createElement('div');
+  track.className = 'chapter-switch-track';
+  overlay.appendChild(track);
+
+  // Postcards are copies of each chapter's hero card, without the links, styled like the original
+  const cards = heroes.map((h) => {
+    const src = h.querySelector('.chapter-hero-card');
+    const c = src.cloneNode(true);
+    c.removeAttribute('style');
+    c.style.borderColor = getComputedStyle(src).borderTopColor;
+    c.querySelectorAll('.chapter-hero-edge').forEach((el) => el.remove());
+    const name = src.querySelector('.chapter-hero-name');
+    const cName = c.querySelector('.chapter-hero-name');
+    if (name && cName) {
+      const cs = getComputedStyle(name);
+      Object.assign(cName.style, { color: cs.color, textShadow: cs.textShadow });
+    }
+    c.querySelector('.chapter-hero-name')?.removeAttribute('id');
+    track.appendChild(c);
+    return c;
   });
+  document.body.appendChild(overlay);
 
-  // Stamp counter (stamps are saved by the stamp feature; 0 until then)
-  const countEl = document.getElementById('trail-stamps-count');
-  try {
-    const stamps = JSON.parse(localStorage.getItem('cetStamps') || '[]');
-    if (countEl) countEl.textContent = `${Array.isArray(stamps) ? stamps.length : 0}/5`;
-  } catch (_) { /* keep 0/5 */ }
-
-  // Chapters menu
-  const btn = document.getElementById('trail-chapters-btn');
-  const panel = document.getElementById('trail-chapters-panel');
-  const setOpen = (open) => {
-    btn.setAttribute('aria-expanded', String(open));
-    panel.hidden = !open;
+  // One state drives every card: position along the strip, zoom and strip angle
+  const s = {
+    pos: from,
+    scale: gsap.getProperty(srcCard, 'scale') || 0.84,
+    rot: gsap.getProperty(srcCard, 'rotation') || -5,
   };
-  btn.addEventListener('click', () => setOpen(panel.hidden));
-  panel.addEventListener('click', (e) => {
-    const link = e.target.closest('a');
-    if (!link) return;
-    e.preventDefault();
-    setOpen(false);
-    lenis.scrollTo(link.getAttribute('href'), { duration: prefersReducedMotion ? 0 : 1.6 });
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
-  document.addEventListener('click', (e) => { if (!e.target.closest('.trail-bar-menu')) setOpen(false); });
+  const render = () => {
+    const gap = window.innerWidth * s.scale * 1.12;
+    track.style.transform = `rotate(${s.rot}deg)`;
+    cards.forEach((c, i) => gsap.set(c, { x: (i - s.pos) * gap, scale: s.scale }));
+  };
+  render();
+
+  const land = () => {
+    // Jump under the overlay, then let the target hero's scroll tweens settle instantly
+    lenis.scrollTo(heroTop(toHero), { immediate: true, force: true });
+    ScrollTrigger.update();
+    (toHero._heroTriggers || []).forEach((st) => st.getTween?.()?.progress(1));
+  };
+
+  return gsap.timeline({
+    onUpdate: render,
+    onComplete: () => {
+      overlay.remove();
+      lenis.start();
+      chapterSwitching = false;
+      focusTarget();
+    },
+  })
+    .fromTo(overlay, { '--switch-bg-a': 0 }, { '--switch-bg-a': 1, duration: 0.35, ease: 'power1.out' }, 0)
+    .to(s, { scale: 0.5, rot: -8, duration: 0.55, ease: 'power2.inOut' }, 0)
+    .to(s, { pos: to, duration: 0.9, ease: 'power3.inOut' }, 0.45)
+    .call(land, null, 1.1)
+    .to(s, { scale: 0.84, rot: -5, duration: 0.6, ease: 'power2.inOut' }, 1.3)
+    .to(overlay, { '--switch-bg-a': 0, duration: 0.35, ease: 'power1.in' }, 1.7)
+    .to(overlay, { opacity: 0, duration: 0.12 }, 2.05);
 }
 
 function initChapterHeroes() {
   document.querySelectorAll('[data-chapter-hero]').forEach((hero) => {
-    // Prev/next edges scroll with Lenis
+    // Prev/next edges run the postcard-strip transition to the linked chapter's hero
     hero.querySelectorAll('.chapter-hero-edge').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        lenis.scrollTo(a.getAttribute('href'), { duration: prefersReducedMotion ? 0 : 1.6 });
+        const target = document.querySelector(a.getAttribute('href'));
+        const toHero = target?.querySelector('[data-chapter-hero]');
+        if (toHero) switchChapter(hero, toHero);
+        else if (target) lenis.scrollTo(target, { duration: prefersReducedMotion ? 0 : 1.6 });
       });
     });
+    const name = hero.querySelector('.chapter-hero-name');
+    if (name && !name.hasAttribute('tabindex')) name.setAttribute('tabindex', '-1');
+
+    const card = hero.querySelector('.chapter-hero-card');
+    // Prev/next labels ride on the card so they tilt with it, like a printed postcard
+    hero.querySelectorAll('.chapter-hero-edge').forEach((a) => card.appendChild(a));
 
     if (prefersReducedMotion) return;
 
-    const card = hero.querySelector('.chapter-hero-card');
-    const fades = hero.querySelectorAll('.chapter-hero-edge, .chapter-hero-cue');
+    const edges = card.querySelectorAll('.chapter-hero-edge');
+    const cue = hero.querySelector('.chapter-hero-cue');
+    // Arrival: the postcard rises from below the fold, tilted, over the contour paper
+    gsap.set(card, { yPercent: 0, scale: 0.84, rotation: -5, borderRadius: 10 });
+    gsap.set(edges, { opacity: 0 });
+    const arrive = gsap.fromTo(card, { yPercent: 55, rotation: -8 }, {
+      yPercent: 0, rotation: -5, ease: 'none',
+      scrollTrigger: { trigger: hero, start: 'top bottom', end: 'top top', scrub: 0.6 },
+    });
+    // Pinned: it leans in and grows towards the reader, and the chapter links appear on it
     const tl = gsap.timeline({
       defaults: { ease: 'none' },
       scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom bottom', scrub: 0.6 },
     });
-    tl.to(fades, { opacity: 0, duration: 0.15 }, 0)
-      .to(card, { scale: 0.7, rotation: -4, borderWidth: 14, borderRadius: 14, duration: 1 }, 0.1);
+    tl.fromTo(card, { scale: 0.84, rotation: -5 }, { scale: 0.95, rotation: -3, duration: 1, immediateRender: false }, 0)
+      .to(edges, { opacity: 1, duration: 0.25 }, 0.2)
+      .to(cue, { opacity: 0, duration: 0.15 }, 0.6);
+    hero._heroTriggers = [arrive.scrollTrigger, tl.scrollTrigger];
   });
 }
 
-initTrailBar();
 initChapterHeroes();
+
+// Chapter collage reveal: the section first shows as paper with a brown headline, then the
+// chapter colour tears up from the bottom over it (the cream headline and photos live in the
+// colour layer, so the text swaps colour along the torn edge). The collage section itself
+// becomes the colour layer, wrapped in a tall sticky stage that drives the scroll.
+// ── Landmass geometry ──
+// Each chapter gets a height field: a top-to-bottom ramp plus domain-warped fractal noise.
+// The colour layer is clipped to the part of the field above a "sea level" that drops as you
+// scroll, so the colour rises from the bottom with a map-like coastline: islands of colour
+// ahead of the main mass, paper lakes left inside it, and ragged fine detail. The coastline
+// is traced each frame with marching squares and handed to an SVG clipPath (even-odd fill,
+// so lakes become holes).
+const SVGNS = 'http://www.w3.org/2000/svg';
+const hash2 = (x, y) => {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+};
+function vnoise(x, y, smooth) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  let fx = x - xi, fy = y - yi;
+  if (smooth) { fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); }
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return (a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy) * 2 - 1;
+}
+// Fractal noise in roughly [-1, 1]. Coarse octaves are smooth; fine ones use linear
+// interpolation so the smallest coast detail is angular, like torn print.
+function fbm(x, y, octaves) {
+  let sum = 0, amp = 1, norm = 0, f = 1;
+  for (let o = 0; o < octaves; o++) {
+    sum += amp * vnoise(x * f + o * 31.7, y * f - o * 17.3, o < 3);
+    norm += amp; amp *= 0.6; f *= 2.03;
+  }
+  return sum / norm;
+}
+// `radial`: land grows out from the centre instead of rising from the bottom edge.
+function buildField(w, h, seed, radial = false) {
+  const halfDiag = Math.hypot(w, h) / 2;
+  const step = Math.max(4, Math.round(w / 300));
+  const nx = Math.ceil(w / step) + 1, ny = Math.ceil(h / step) + 1;
+  const sc = Math.min(280, Math.max(130, w * 0.18)); // size of the biggest landforms, px
+  const f = new Float32Array(nx * ny);
+  let min = Infinity, max = -Infinity;
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const u = (i * step) / sc, v = (j * step) / sc;
+      const wx = fbm(u * 0.6 + seed + 5.2, v * 0.6, 3), wy = fbm(u * 0.6 - 3.1, v * 0.6 + seed, 3);
+      const n = fbm(u + wx * 0.6 + seed, v + wy * 0.6 - seed, 7);
+      const base = radial
+        ? 1 - Math.hypot(i * step - w / 2, j * step - h / 2) / halfDiag
+        : (j * step) / h;
+      const val = base + 0.5 * n;
+      f[j * nx + i] = val;
+      if (val < min) min = val;
+      if (val > max) max = val;
+    }
+  }
+  const PX = nx + 2, PY = ny + 2, K = PX * PY * 2;
+  return {
+    f, nx, ny, step, min, max, PX, PY,
+    adjA: new Int32Array(K), adjB: new Int32Array(K),
+    ptx: new Float32Array(K), pty: new Float32Array(K), seen: new Uint8Array(K),
+  };
+}
+const f1 = (v) => Math.round(v * 10) / 10;
+// Trace the iso-line of the field at `level`. Land is where the field is above the level.
+// A one-cell ring outside the screen is treated as sea, so every contour closes off-screen.
+function coastPath(F, level) {
+  const { f, nx, ny, step, PX, PY, adjA, adjB, ptx, pty, seen } = F;
+  adjA.fill(-1); adjB.fill(-1);
+  const sea = level - 1e-4;
+  const val = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny ? sea : f[j * nx + i]);
+  const used = [];
+  const link = (k1, k2) => {
+    if (adjA[k1] < 0) { adjA[k1] = k2; used.push(k1); } else adjB[k1] = k2;
+    if (adjA[k2] < 0) { adjA[k2] = k1; used.push(k2); } else adjB[k2] = k1;
+  };
+  for (let gj = 0; gj < PY - 1; gj++) {
+    const j = gj - 1;
+    for (let gi = 0; gi < PX - 1; gi++) {
+      const i = gi - 1;
+      const a = val(i, j), b = val(i + 1, j), c = val(i + 1, j + 1), d = val(i, j + 1);
+      const code = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0);
+      if (code === 0 || code === 15) continue;
+      const top = (gj * PX + gi) * 2, bottom = ((gj + 1) * PX + gi) * 2;
+      const left = (gj * PX + gi) * 2 + 1, right = (gj * PX + gi + 1) * 2 + 1;
+      const x0 = i * step, y0 = j * step;
+      // crossing points, interpolated along each cell edge
+      if ((a > level) !== (b > level)) { ptx[top] = x0 + ((level - a) / (b - a)) * step; pty[top] = y0; }
+      if ((d > level) !== (c > level)) { ptx[bottom] = x0 + ((level - d) / (c - d)) * step; pty[bottom] = y0 + step; }
+      if ((a > level) !== (d > level)) { ptx[left] = x0; pty[left] = y0 + ((level - a) / (d - a)) * step; }
+      if ((b > level) !== (c > level)) { ptx[right] = x0 + step; pty[right] = y0 + ((level - b) / (c - b)) * step; }
+      switch (code) {
+        case 1: case 14: link(left, bottom); break;
+        case 2: case 13: link(bottom, right); break;
+        case 3: case 12: link(left, right); break;
+        case 4: case 11: link(top, right); break;
+        case 6: case 9: link(top, bottom); break;
+        case 7: case 8: link(left, top); break;
+        case 5: if ((a + b + c + d) / 4 > level) { link(left, top); link(bottom, right); } else { link(top, right); link(left, bottom); } break;
+        case 10: if ((a + b + c + d) / 4 > level) { link(top, right); link(left, bottom); } else { link(left, top); link(bottom, right); } break;
+        default: break;
+      }
+    }
+  }
+  const out = [];
+  for (const start of used) {
+    if (seen[start]) continue;
+    let prev = -1, cur = start, n = 0;
+    out.push(`M${f1(ptx[cur])} ${f1(pty[cur])}`);
+    while (cur >= 0 && !seen[cur]) {
+      seen[cur] = 1;
+      if (n++) out.push(`L${f1(ptx[cur])} ${f1(pty[cur])}`);
+      const next = adjA[cur] !== prev ? adjA[cur] : adjB[cur];
+      prev = cur; cur = next;
+    }
+    out.push('Z');
+  }
+  for (const k of used) seen[k] = 0;
+  return out.length ? out.join('') : 'M0 0Z';
+}
+
+function initCollageRise() {
+  document.querySelectorAll('[data-collage]').forEach((section, idx) => {
+    if (section.closest('.collage-wrap')) return;
+    const copy = section.querySelector('.collage-copy');
+    if (!copy) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'collage-wrap';
+    const sub = section.getAttribute('data-subnav-section');
+    if (sub) { wrap.setAttribute('data-subnav-section', sub); section.removeAttribute('data-subnav-section'); }
+    const stage = document.createElement('div');
+    stage.className = 'collage-stage';
+    const paper = document.createElement('div');
+    paper.className = 'collage-paper';
+    paper.setAttribute('aria-hidden', 'true');
+    const clone = copy.cloneNode(true);
+    clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    paper.appendChild(clone);
+    section.parentNode.insertBefore(wrap, section);
+    // The clip path for the colour layer lives in an otherwise empty SVG.
+    const clipId = `land-clip-${idx}`;
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('class', 'collage-land');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse" clip-rule="evenodd"><path clip-rule="evenodd"/></clipPath></defs>`;
+    const clipPath = svg.querySelector('path');
+    stage.append(paper, svg, section);
+    wrap.appendChild(stage);
+    if (prefersReducedMotion) { wrap.classList.add('is-static'); return; }
+
+    const seed = 11.3 + (idx + 1) * 17.13;
+    section.style.clipPath = `url(#${clipId})`;
+    let w = 0, h = 0, field = null, target = 0, drawn = -1, raf = 0;
+    const draw = () => {
+      raf = 0;
+      if (target === drawn) return;
+      drawn = target;
+      const done = target >= 0.995;
+      wrap.classList.toggle('is-land-done', done);
+      // Sea level in field units (rows run 0 at the top to 1 at the bottom), read by the 3D
+      // props so they rise in with the coastline
+      if (done) { wrap._landLevel = -Infinity; return; }
+      if (target <= 0.002) { wrap._landLevel = Infinity; clipPath.setAttribute('d', 'M0 0Z'); return; }
+      if (!field) field = buildField(w, h, seed); // built on first use, ~tens of ms
+      // sea level falls from just above the highest point to just below the lowest
+      const level = field.max + 0.01 - target * (field.max - field.min + 0.02);
+      wrap._landLevel = level;
+      clipPath.setAttribute('d', coastPath(field, level));
+    };
+    const update = (self) => {
+      target = Math.round(Math.min(1, self.progress / 0.75) * 2000) / 2000;
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    ScrollTrigger.create({
+      trigger: wrap,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: update,
+      onRefresh: (self) => {
+        w = stage.clientWidth; h = stage.clientHeight;
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        field = null;
+        drawn = -1;
+        update(self);
+      },
+    });
+  });
+}
+
+initCollageRise();
 
 // Collage photos drift at different speeds as the section scrolls past
 function initCollages() {
@@ -813,7 +1204,7 @@ function initCollages() {
         {
           y: -90 * speed,
           ease: 'none',
-          scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true },
+          scrollTrigger: { trigger: section.closest('.collage-wrap') || section, start: 'top bottom', end: 'bottom top', scrub: true },
         });
     });
   });
@@ -826,10 +1217,22 @@ initCollages();
 function initKhai() {
   const section = document.querySelector('.chapter-02 .chapter-collage');
   if (!section || !('IntersectionObserver' in window)) return;
+  const loadModule = () => import('./khai.js');
+
+  // Start the download during idle time once the page has loaded, so by the time you
+  // scroll to Dhwani the model is usually cached. Skipped on Data Saver / 2G.
+  const conn = navigator.connection;
+  const saveData = conn && (conn.saveData || /2g/.test(conn.effectiveType || ''));
+  if (!saveData) {
+    const prefetch = () => loadModule().then(({ preloadKhai }) => preloadKhai()).catch(() => {});
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 3000));
+    window.addEventListener('load', () => idle(prefetch, { timeout: 8000 }), { once: true });
+  }
+
   const io = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     io.disconnect();
-    import('./khai.js').then(({ initKhaiMasks }) => initKhaiMasks(section, { reducedMotion: prefersReducedMotion }));
+    loadModule().then(({ initKhaiMasks }) => initKhaiMasks(section, { reducedMotion: prefersReducedMotion }));
   }, { rootMargin: '100% 0px' });
   io.observe(section);
 }
@@ -916,7 +1319,6 @@ function initTrails() {
 // Sub-nav: swaps in for the trail bar inside a chapter and tracks its sections
 function initSubNav() {
   const subNav = document.getElementById('sub-nav');
-  const bar = document.getElementById('trail-bar');
   const chapters = [...document.querySelectorAll('[data-subnav]')];
   if (!subNav || !chapters.length) return;
 
@@ -964,13 +1366,11 @@ function initSubNav() {
   const activate = (chapter) => {
     if (current !== chapter) { current = chapter; fill(chapter); update(); }
     subNav.classList.add('is-visible');
-    bar.classList.add('is-swapped');
   };
   const deactivate = (chapter) => {
     if (current !== chapter) return;
     current = null;
     subNav.classList.remove('is-visible');
-    bar.classList.remove('is-swapped');
   };
 
   function update() {
@@ -1109,3 +1509,140 @@ function initIntro() {
     }
   }, 50);
 })();
+
+// Act 01, Scene 5: Achievement. Pinned after the hero; one progress value drives the cap
+// (src/cap.js, loaded on demand) and the copy around it:
+//  0-24% cap rises in | 12-22% heading | 26-60% figures count up | 70-80% copy clears
+//  72-97% cap lifts into a point of light | 80-90% "began in 1939" handoff
+function initAchievement() {
+  const sec = document.getElementById('achievement');
+  if (!sec) return;
+  const capCanvas = sec.querySelector('.ach-canvas');
+  const shade = sec.querySelector('.ach-shade');
+  const head = sec.querySelector('.ach-head');
+  const note = sec.querySelector('.ach-note');
+  const handoff = sec.querySelector('.ach-handoff');
+  const stats = [...sec.querySelectorAll('.ach-stat')];
+  const loadCap = () => import('./cap.js');
+  let cap = null;
+  let p = 0;
+  let active = false;
+
+  const startCap = () => {
+    if (cap) return;
+    cap = { pending: true };
+    loadCap().then(({ initCap }) => {
+      cap = initCap(capCanvas, { reducedMotion: prefersReducedMotion });
+      cap.setActive(active);
+      cap.setProgress(prefersReducedMotion ? 0.5 : p);
+    }).catch((err) => console.warn('Cap scene failed', err));
+  };
+  // The cap comes right after the opening, so fetch it as soon as the page is idle
+  const conn = navigator.connection;
+  if (!(conn && (conn.saveData || /2g/.test(conn.effectiveType || '')))) {
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 2000));
+    window.addEventListener('load', () => idle(() => loadCap().then(({ preloadCap }) => preloadCap()).catch(() => {}), { timeout: 5000 }), { once: true });
+  }
+
+  if (prefersReducedMotion) {
+    sec.classList.add('is-static');
+    sec.style.backgroundColor = '#05070d';
+    startCap();
+    ScrollTrigger.create({
+      trigger: sec, start: 'bottom top',
+      onEnter: () => setHeroSceneHidden(true),
+      onLeaveBack: () => setHeroSceneHidden(false),
+    });
+    return;
+  }
+
+  // ── Coastline handoff into Origin ──
+  // Over the last stretch of the pin, Origin's contour paper rises from the bottom as land
+  // (the same marching-squares coastline as the chapter collages) until it fills the screen.
+  const PIN_SCENE = 2.6, PIN_TOTAL = 3.4; // viewport heights: cap scene, whole pin
+  const landEl = sec.querySelector('.ach-land');
+  const landClip = document.querySelector('#ach-land-clip path');
+  let landField = null, landDrawn = -1;
+  const drawLand = (t, v) => {
+    if (!landEl || !landClip) return;
+    const stage = sec.querySelector('.ach-stage');
+    // Build the height field ahead of time, while the figures are still on screen
+    if (!landField && v > 0.45) landField = buildField(stage.clientWidth, stage.clientHeight, 61.9);
+    const q = Math.round(t * 1500) / 1500;
+    if (q === landDrawn) return;
+    landDrawn = q;
+    landEl.classList.toggle('is-done', q >= 0.998);
+    if (q <= 0.002) { landClip.setAttribute('d', 'M0 0Z'); return; }
+    if (q >= 0.998) return;
+    if (!landField) landField = buildField(stage.clientWidth, stage.clientHeight, 61.9);
+    const F = landField;
+    landClip.setAttribute('d', coastPath(F, F.max + 0.01 - q * (F.max - F.min + 0.02)));
+  };
+  // The pin moves the section with a transform once it ends, which turns off
+  // `background-attachment: fixed`. Hold the contours still against the viewport by hand,
+  // so they line up with Origin's (fixed) contour paper as the section scrolls away.
+  if (landEl) {
+    let bgRaf = 0;
+    const holdContours = () => {
+      bgRaf = 0;
+      const top = landEl.getBoundingClientRect().top;
+      if (top > window.innerHeight || top < -window.innerHeight) return;
+      landEl.style.backgroundPosition = `0 0, center calc(50% + ${(-top).toFixed(1)}px)`;
+    };
+    window.addEventListener('scroll', () => { if (!bgRaf) bgRaf = requestAnimationFrame(holdContours); }, { passive: true });
+    window.addEventListener('resize', holdContours);
+    holdContours();
+  }
+
+  const apply = (v) => {
+    // The last part of the pin belongs to the coastline handoff; the scene timings
+    // below run on `p`, which reaches 1 when the land starts to rise.
+    p = Math.min(1, v * PIN_TOTAL / PIN_SCENE);
+    drawLand(smoothstep(v, PIN_SCENE / PIN_TOTAL, 1, 0, 1), v);
+    if (cap && cap.setProgress) cap.setProgress(p);
+    const out = smoothstep(p, 0.7, 0.8, 0, 1);
+    shade.style.opacity = smoothstep(p, 0, 0.2, 0, 1);
+    const hv = smoothstep(p, 0.12, 0.22, 0, 1) * (1 - out);
+    head.style.opacity = hv;
+    head.style.translate = `0 ${(1 - hv) * -16}px`;
+    stats.forEach((el, i) => {
+      const s = 0.26 + i * 0.11;
+      const a = smoothstep(p, s, s + 0.08, 0, 1) * (1 - out);
+      el.style.opacity = a;
+      el.style.translate = `0 ${(1 - smoothstep(p, s, s + 0.08, 0, 1)) * 22}px`;
+      const num = el.querySelector('[data-count]');
+      num.textContent = Math.round(Number(num.dataset.count) * smoothstep(p, s, s + 0.14, 0, 1));
+    });
+    note.style.opacity = smoothstep(p, 0.5, 0.58, 0, 1) * (1 - out) * 0.9;
+    const hd = smoothstep(p, 0.8, 0.9, 0, 1);
+    handoff.style.opacity = hd;
+    handoff.style.translate = `0 ${(1 - hd) * 20}px`;
+    // the building fades into open space as the cap lifts away
+    sec.style.backgroundColor = `rgba(5, 7, 13, ${smoothstep(p, 0.74, 0.95, 0, 1)})`;
+  };
+
+  const st = ScrollTrigger.create({
+    trigger: sec,
+    start: 'top top',
+    end: () => '+=' + window.innerHeight * PIN_TOTAL,
+    invalidateOnRefresh: true,
+    pin: true,
+    scrub: 0.4,
+    onUpdate: (self) => apply(self.progress),
+    onToggle: (self) => {
+      active = self.isActive;
+      if (cap && cap.setActive) cap.setActive(active);
+    },
+    onLeave: () => setHeroSceneHidden(true),
+    onEnterBack: () => setHeroSceneHidden(false),
+    onRefresh: (self) => { landField = null; landDrawn = -1; apply(self.progress); setHeroSceneHidden(self.scroll() > self.end); },
+  });
+  apply(st.progress);
+  setHeroSceneHidden(st.scroll() > st.end);
+
+  // Build the 3D scene once the section is within a screen of the viewport
+  const io = new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting)) { io.disconnect(); startCap(); }
+  }, { rootMargin: '100% 0px' });
+  io.observe(sec);
+}
