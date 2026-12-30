@@ -12,11 +12,11 @@ a source and a status:
 
 | Claim | Status | Source |
 | --- | --- | --- |
-| Began in 1999 as a slideshow at CETEX, marking CET's 60th anniversary | UNVERIFIED (student retrospective PDF, couldn't be opened) | D1 |
+| Began in 1999 as a slideshow at CETEX, marking CET's 60th anniversary | CONFIRMED by the site owner (1999 origin) | D1 |
 | First edition drew about 30 Kerala colleges; later about 160 | UNVERIFIED | D1 |
-| 2024 edition marked 25 years | UNVERIFIED (not visible on the 2024 site's text) | D2 |
+| 2024 edition marked 25 years | CONFIRMED by the site owner | D2 |
 
-1999 to 2024 is 25 years, so the two claims agree. Both still need the organisers to confirm them.
+1999 to 2024 is 25 years, so the two claims agree. Both are confirmed by the site owner.
 
 ## Editions with press coverage
 
@@ -75,7 +75,7 @@ Don't copy them without the organisers' written permission. Paths are listed for
 - "CET's inter-college cultural festival": supported.
 - "Music, dance, theatre, film, fashion and literature": supported by D8.
 - "Thousands of visitors" or "tens of thousands": supported (D3 and D4 cite 35,000-40,000 around 2011-2012).
-- "Since 1999" and "25 years": hold until confirmed.
+- "Since 1999" and "25 years": confirmed by the site owner, OK to publish.
 
 ## Sources
 

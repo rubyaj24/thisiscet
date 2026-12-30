@@ -377,7 +377,7 @@ function createCloudTexture() {
 // Three banks, attached to the camera so they sweep the screen.
 // d = distance from the camera. rise = progress window in which the bank climbs from below.
 const CLOUD_LAYERS = [
-  { name: 'back',  d: 20, rise: [0.06, 0.56], tint: 0x6f7c99, opacity: 0.9,  puff: 0.34, density: 1.0 },
+  { name: 'back',  d: 20, rise: [0.06, 0.44], tint: 0x6f7c99, opacity: 0.9,  puff: 0.34, density: 1.0 },
   { name: 'mid',   d: 10, rise: [0.14, 0.46], tint: 0xa3aec4, opacity: 0.92, puff: 0.30, density: 0.9 },
   { name: 'front', d: 7,  rise: [0.22, 0.40], tint: 0xdde3ee, opacity: 0.95, puff: 0.26, density: 0.8 },
 ];
@@ -676,6 +676,107 @@ function createCETGround() {
   return mesh;
 }
 
+/* ── Architectural wireframe (Act 01, Scene 03) ──
+   Edge lines are generated from the model's own geometry. Two sets: structural edges (sharp
+   creases only) draw first, then the finer detail (window grids, sunshades, pillar facets).
+   Each line draws progressively from the ground up and out from the centre, with a warm hot
+   front at the drawing edge. Positions are normalised against the building's world box. */
+const EDGE_VERT = /* glsl */ `
+  uniform vec3 uMin;
+  uniform vec3 uSize;
+  uniform float uSpan;
+  varying float vReveal;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vec3 n = clamp((wp.xyz - uMin) / uSize, 0.0, 1.0);
+    // a little per-vertex jitter so the front is not a ruler-straight line
+    float h = fract(sin(dot(floor(wp.xyz * 6.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    vReveal = (n.y * 0.5 + abs(n.x - 0.5) * 0.7 + (1.0 - n.z) * 0.1 + h * 0.06) / uSpan;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }`;
+const EDGE_FRAG = /* glsl */ `
+  uniform float uProgress;
+  uniform float uOpacity;
+  uniform vec3 uColor;
+  uniform vec3 uHot;
+  varying float vReveal;
+  void main() {
+    float d = uProgress - vReveal;
+    if (d < 0.0 || uOpacity <= 0.0) discard;
+    float head = 1.0 - smoothstep(0.0, 0.05, d);
+    gl_FragColor = vec4(mix(uColor, uHot, head), uOpacity * (0.6 + 0.4 * head));
+  }`;
+const EDGE_SPAN = 0.5 + 0.35 + 0.1 + 0.06; // largest vReveal before normalising
+const edgeMats = [];
+const edgeLines = [];
+function makeEdgeMaterial(color, opacity) {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: EDGE_VERT,
+    fragmentShader: EDGE_FRAG,
+    uniforms: {
+      uMin: { value: new THREE.Vector3() },
+      uSize: { value: new THREE.Vector3(1, 1, 1) },
+      uSpan: { value: EDGE_SPAN },
+      uProgress: { value: 0 },
+      uOpacity: { value: 0 },
+      uColor: { value: new THREE.Color(color) },
+      uHot: { value: new THREE.Color(0xffd27a) },
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  m.userData.peak = opacity;
+  edgeMats.push(m);
+  return m;
+}
+function buildCETEdges(model, detail) {
+  const structural = makeEdgeMaterial(0xf4ead2, 0.95);
+  const fine = detail ? makeEdgeMaterial(0xc9d6e8, 0.55) : null;
+  model.traverse((child) => {
+    if (!child.isMesh) return;
+    const add = (angle, mat) => {
+      const lines = new THREE.LineSegments(new THREE.EdgesGeometry(child.geometry, angle), mat);
+      lines.frustumCulled = false;
+      lines.renderOrder = 1;
+      child.add(lines);
+      edgeLines.push(lines);
+    };
+    add(28, structural);
+    if (fine) add(1, fine);
+  });
+}
+// Normalising box for the reveal, in world space (call after layout changes the scale)
+function fitEdges(facade) {
+  if (!edgeMats.length) return;
+  facade.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(facade);
+  const size = box.getSize(new THREE.Vector3());
+  for (const m of edgeMats) {
+    m.uniforms.uMin.value.copy(box.min);
+    m.uniforms.uSize.value.set(size.x || 1, size.y || 1, size.z || 1);
+  }
+}
+let cetFacade = null;
+let cetBacklight = null;
+function createBacklight() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, color: 0x4a5f96, transparent: true, opacity: 0, depthWrite: false, fog: false,
+  }));
+  s.renderOrder = -1;
+  return s;
+}
+
 async function loadCETModel() {
   try {
     const gltf = await new GLTFLoader().loadAsync('/models/cet_campus.glb');
@@ -723,6 +824,10 @@ async function loadCETModel() {
     //  - the model's black material (sign lettering): darkest
     const clayMat = (color, rough = 0.92) => {
       const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, side: THREE.DoubleSide });
+      // pushed back a touch in depth so the wireframe lines on its faces never flicker
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = 1;
+      m.polygonOffsetUnits = 1;
       m.userData.baseColor = m.color.clone();
       cetMaterials.push(m);
       return m;
@@ -745,6 +850,12 @@ async function loadCETModel() {
       else if (TRIM.test(child.name)) child.material = clayTrim;
       else child.material = clayBody;
     });
+
+    // Wireframe from the model's own edges; phones get the structural set only
+    buildCETEdges(model, window.innerWidth >= 768);
+    cetFacade = facade;
+    cetBacklight = createBacklight();
+    scene.add(cetBacklight);
 
     cetGroup.add(facade);
     cetGroup.add(createCETTrees(cetBox));
@@ -836,6 +947,11 @@ function layoutCET() {
     cam.updateProjectionMatrix();
   }
   layoutFog(W, D, H);
+  if (cetBacklight) {
+    cetBacklight.position.set(0, H * 0.55, -D * 1.6);
+    cetBacklight.scale.set(W * 1.5, H * 3.2, 1);
+  }
+  if (cetFacade) fitEdges(cetFacade);
 }
 function createCETPlaceholder() {
   cetGroup = new THREE.Group();
@@ -984,19 +1100,23 @@ export function updateScene(progress) {
   const p = progress;
   const fy = cetLayout ? cetLayout.camY : 2.6;
 
-  /* Camera: looks up at the sky, then descends to face the building head-on */
+  /* Camera: looks up at the sky, descends through the clouds, comes out a little left of and
+     further from the building (so the wireframe shows its depth), then drifts round to face
+     it head-on while it is built */
   const camPositions = [
     { t: 0, pos: [0, 1, 14] },
-    { t: 0.25, pos: [0, 1.6, 14] },
-    { t: 0.55, pos: [0, 2.2, 14] },
-    { t: 0.8, pos: [0, fy, 14] },
+    { t: 0.22, pos: [0, 1.6, 14] },
+    { t: 0.44, pos: [-2.6, 2.4, 16.5] },
+    { t: 0.6, pos: [-5.5, fy + 1.4, 17.5] },
+    { t: 0.9, pos: [0, fy, 14] },
     { t: 1, pos: [0, fy, 14] },
   ];
   const camTargets = [
     { t: 0, pos: [0, 11, -15] },
-    { t: 0.25, pos: [0, 8, -10] },
-    { t: 0.55, pos: [0, 5, -4] },
-    { t: 0.8, pos: [0, fy, 0] },
+    { t: 0.22, pos: [0, 8, -10] },
+    { t: 0.44, pos: [0, 5, -4] },
+    { t: 0.6, pos: [0, fy * 0.85, 0] },
+    { t: 0.9, pos: [0, fy, 0] },
     { t: 1, pos: [0, fy, 0] },
   ];
   const pos = interpolateKeyframes(camPositions, p);
@@ -1024,36 +1144,56 @@ export function updateScene(progress) {
   }
 
   /* Cloud banks: every bank only ever moves upward. They climb from the bottom to cover the view
-     (descent), then keep rising out of the top to uncover the building. */
-  const exitWin = { back: [0.68, 0.9], mid: [0.64, 0.88], front: [0.6, 0.84] };
+     (descent), then lift out of the top in stages: the front bank first, so the building is
+     first seen through thinning cloud, and the back bank last, uncovering the finished building. */
+  const exitWin = { back: [0.44, 0.72], mid: [0.43, 0.62], front: [0.42, 0.56] };
   for (const g of cloudLayers) {
     const { visH, mat, L } = g.userData;
     const u = smoothstep(p, L.rise[0], L.rise[1], 0, 1);
     const w = exitWin[L.name];
     const c = smoothstep(p, w[0], w[1], 0, 1);
-    g.position.y = -visH / 2 + u * visH + c * 1.4 * visH;
+    // the banks are ~1.35 screens deep, so they lift two screens to clear the view completely
+    g.position.y = -visH / 2 + u * visH + c * 2.0 * visH;
     mat.opacity = L.opacity * smoothstep(u, 0, 0.12, 0, 1);
   }
   /* Ground fog settles in at the base once the clouds have cleared */
-  const fogIn = smoothstep(p, 0.7, 0.92, 0, 1);
+  const fogIn = smoothstep(p, 0.78, 0.95, 0, 1);
   for (const f of fogSheets) f.material.opacity = f.userData.opacity * fogIn;
   if (fogSheets.length) fogSheets[0].parent.visible = fogIn > 0.001;
-  /* Building: rises out of the ground behind the clouds, silhouette first, then lit clay */
+  /* Building (Act 01, Scene 03), constructed in place:
+     0.44-0.56 dark silhouette against a soft backlight, as the cloud lifts off it
+     0.52-0.74 structural lines draw, ground up and centre out
+     0.60-0.82 finer detail lines fill in
+     0.70-0.88 the solid clay surface develops beneath and the lights come up
+     0.86-0.93 the wireframe recedes, leaving the building */
   if (cetGroup && cetLayout) {
-    const rise = smoothstep(p, 0.48, 0.8, 0, 1);
-    const showCET = p > 0.46;
+    const showCET = p > 0.38;
     cetGroup.visible = showCET;
     if (cetGround) cetGround.visible = showCET;
-    cetGroup.position.y = (1 - rise) * -cetLayout.H * 0.9;
-    const tint = smoothstep(p, 0.52, 0.8, 0, 1);
+    cetGroup.position.y = 0;
+    const tint = smoothstep(p, 0.7, 0.88, 0, 1);
     for (const m of cetMaterials) {
       if (m.userData.baseColor) m.color.copy(CET_DARK).lerp(m.userData.baseColor, tint);
     }
-    if (cetGround) cetGround.material.opacity = smoothstep(p, 0.55, 0.8, 0, 1);
-    if (cetKey) cetKey.intensity = 1.8 * smoothstep(p, 0.6, 0.85, 0, 1);
-    if (cetHemi) cetHemi.intensity = 0.45 * smoothstep(p, 0.55, 0.8, 0, 1);
-    if (cetRim) cetRim.intensity = 0.8 * smoothstep(p, 0.6, 0.85, 0, 1);
-    if (cetFill) cetFill.intensity = 1.0 * smoothstep(p, 0.6, 0.85, 0, 1);
+    if (cetGround) cetGround.material.opacity = smoothstep(p, 0.66, 0.88, 0, 1);
+    if (cetKey) cetKey.intensity = 1.8 * smoothstep(p, 0.72, 0.9, 0, 1);
+    if (cetHemi) cetHemi.intensity = 0.45 * smoothstep(p, 0.68, 0.88, 0, 1);
+    if (cetRim) cetRim.intensity = 0.8 * smoothstep(p, 0.4, 0.6, 0, 1);
+    if (cetFill) cetFill.intensity = 1.0 * smoothstep(p, 0.74, 0.9, 0, 1);
+    if (cetBacklight) {
+      cetBacklight.visible = showCET;
+      cetBacklight.material.opacity = smoothstep(p, 0.44, 0.56, 0, 0.6) * smoothstep(p, 0.74, 0.9, 1, 0.35);
+    }
+    const recede = smoothstep(p, 0.86, 0.93, 1, 0);
+    const windows = [[0.52, 0.74], [0.6, 0.82]];
+    edgeMats.forEach((m, i) => {
+      const [a, b] = windows[Math.min(i, 1)];
+      // linear, so the drawing front travels at a steady pace
+      m.uniforms.uProgress.value = Math.min(1.02, Math.max(0, (p - a) / (b - a)) * 1.02);
+      m.uniforms.uOpacity.value = m.userData.peak * recede * smoothstep(p, a - 0.02, a + 0.02, 0, 1);
+    });
+    const linesOn = p > 0.48 && p < 0.935;
+    for (const l of edgeLines) l.visible = linesOn;
   }
 }
 

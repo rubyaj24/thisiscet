@@ -2,6 +2,8 @@ import { init, resize, tick, updateScene, renderer, scene, camera, isReady } fro
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { initArchive } from './archive.js';
+import { initCulture } from './culture.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -63,7 +65,8 @@ lenis.on('scroll', (e) => {
 });
 
 // Opening sequence, driven by one section-local progress value (0 to 1):
-//  0-10% space + quote | 10-20% quote fades, descent | 20-50% clouds | 50-80% building | 80-90% title | 90-100% settle
+//  0-10% space + quote | 10-20% quote fades, descent | 20-44% clouds |
+//  40-92% the building is drawn as a wireframe and built up (see updateScene) | 90-97% title
 function applyHero(p) {
   updateScene(p);
 
@@ -74,7 +77,7 @@ function applyHero(p) {
   const cueEl = document.getElementById('hero-cue');
   if (cueEl && !document.body.classList.contains('is-intro')) cueEl.style.opacity = 1 - smoothstep(p, 0, 0.06, 0, 1);
 
-  const t = smoothstep(p, 0.8, 0.9, 0, 1);
+  const t = smoothstep(p, 0.9, 0.97, 0, 1);
   titleEl.style.opacity = t;
   titleEl.style.transform = `translateY(${(1 - t) * 28}px)`;
 
@@ -96,7 +99,7 @@ if (prefersReducedMotion) {
   const heroTrigger = ScrollTrigger.create({
     trigger: '.hero',
     start: 'top top',
-    end: () => '+=' + window.innerHeight * 4,
+    end: () => '+=' + window.innerHeight * 5.5,
     invalidateOnRefresh: true,
     pin: true,
     scrub: 0.3,
@@ -168,7 +171,7 @@ document.querySelectorAll('.footer-links a').forEach((link) => {
       if (prefersReducedMotion) {
         target.scrollIntoView({ behavior: 'instant' });
       } else {
-        lenis.scrollTo(target);
+        lenis.scrollTo(scrollTarget(target));
       }
     }
   });
@@ -461,8 +464,8 @@ const chapterStories = {
   'chapter-01': ['The founding, 3 July 1939', 'The first home', 'The move to Sreekariyam', 'New departments', 'CET today'],
   'chapter-02': ['Pro shows', 'Choreo Night', 'Rangam short films', 'Spotlight', 'The flea market'],
   'chapter-03': ['A flagship competition', 'A workshop', 'The project showcase', 'The build crew', 'Photo wall'],
-  'chapter-04': ['A talk', 'A panel', 'A student leader', 'The organising team', 'Photo wall'],
-  'chapter-05': ['To be confirmed', 'To be confirmed', 'To be confirmed', 'To be confirmed', 'To be confirmed'],
+  'chapter-04': ['Welcoming the freshers', 'Interdepartmental competitions', 'Cultural performances', 'Technical challenges', 'Sports and creative events'],
+  'chapter-05': ['Art', 'Music', 'Dance', 'Theatre', 'Creative expression'],
 };
 
 // Placeholder photos for the story slides (same stock set the rest of the page uses; swap for real CET photography)
@@ -489,15 +492,24 @@ const PHOTO_CREDITS = {
 };
 const localStoryPhotos = {
   'chapter-01': ['maharaja-1931', 'old-main-building', 'main-building', 'cse-building', 'main-block'],
+  // Dhwani: photos from the Dhwani '24 site (dhwani.1dot6.studio)
+  'chapter-02': ['pro-show', 'singer-lights', 'crowd', 'spotlight-duo', 'flea-market'].map((n) => `/images/pending/dhwani/photos/${n}.webp`),
+  // Drishti: press photos (The New Indian Express) and RoboCET x Drishti '26 posters
+  'chapter-03': ['sophia-2022.jpg', 'fpga-workshop.jpg', 'robosoccer.jpg', 'robowar-8kg.jpg', 'panel-2024.jpg'].map((n) => `/images/pending/drishti/${n}`),
 };
 function storyImg(chapterId, i, size) {
   const local = (localStoryPhotos[chapterId] || [])[i];
+  if (local && local.startsWith('/')) return local;
   if (local) return `/images/cet/${local}${size === 'sm' ? '-sm' : ''}.jpg`;
   const n = Object.keys(chapterStories).indexOf(chapterId) * 2 + i;
   return size === 'sm' ? storyPhoto(n, 160, 120) : storyPhoto(n, 1600, 1000);
 }
 function storyCredit(chapterId, i) {
   const local = (localStoryPhotos[chapterId] || [])[i];
+  if (local && /\/drishti\/(sophia|panel)/.test(local)) return 'Photo: The New Indian Express';
+  if (local && local.startsWith('/images/pending/drishti/')) return "Artwork: RoboCET x Drishti '26";
+  if (local && local.startsWith('/images/pending/dhwani/photos/')) return "Photo: Dhwani '24";
+  if (local && local.startsWith('/')) return 'Artwork: Dhwani 26';
   return local ? `Photo: ${PHOTO_CREDITS[local]}, via Wikimedia Commons` : 'Placeholder photo';
 }
 
@@ -872,6 +884,17 @@ document.addEventListener('DOMContentLoaded', initStoryScreen);
 
 
 // Chapter heroes
+// Dhwani is pulled up under the end of Culture (.is-after-culture in style.css), so its top is
+// still covered by Culture. Scroll targets on that chapter or its hero land where Culture ends.
+// Returns the target unchanged otherwise (an element or selector, as lenis.scrollTo takes).
+function scrollTarget(t) {
+  const el = typeof t === 'string' ? document.querySelector(t) : t;
+  const ch = el && el.closest && el.closest('.is-after-culture');
+  if (!ch || (el !== ch && el !== ch.querySelector('[data-chapter-hero]'))) return t;
+  const covered = -parseFloat(getComputedStyle(ch).marginTop) - window.innerHeight;
+  return el.getBoundingClientRect().top + window.scrollY + Math.max(0, covered);
+}
+
 // Chapter switch: clicking prev/next pulls back to a tilted strip of chapter postcards on the
 // chapter's dark tone, slides along it to the target, then drops back in on the target hero.
 let chapterSwitching = false;
@@ -880,7 +903,7 @@ function switchChapter(fromHero, toHero) {
   const heroes = [...document.querySelectorAll('[data-chapter-hero]')];
   const from = heroes.indexOf(fromHero);
   const to = heroes.indexOf(toHero);
-  const heroTop = (h) => h.getBoundingClientRect().top + window.scrollY;
+  const heroTop = (h) => { const t = scrollTarget(h); return t === h ? h.getBoundingClientRect().top + window.scrollY : t; };
   const focusTarget = () => toHero.querySelector('.chapter-hero-name')?.focus({ preventScroll: true });
 
   if (prefersReducedMotion || chapterSwitching || from < 0 || to < 0) {
@@ -907,7 +930,7 @@ function switchChapter(fromHero, toHero) {
     const c = src.cloneNode(true);
     c.removeAttribute('style');
     c.style.borderColor = getComputedStyle(src).borderTopColor;
-    c.querySelectorAll('.chapter-hero-edge').forEach((el) => el.remove());
+    c.querySelectorAll('.chapter-hero-edge, .chapter-hero-3d').forEach((el) => el.remove());
     const name = src.querySelector('.chapter-hero-name');
     const cName = c.querySelector('.chapter-hero-name');
     if (name && cName) {
@@ -916,6 +939,10 @@ function switchChapter(fromHero, toHero) {
     }
     c.querySelector('.chapter-hero-name')?.removeAttribute('id');
     track.appendChild(c);
+    // Cloned hero videos keep playing while the strip slides
+    if (!prefersReducedMotion) {
+      c.querySelectorAll('video').forEach((v) => { v.muted = true; v.play().catch(() => {}); });
+    }
     return c;
   });
   document.body.appendChild(overlay);
@@ -967,7 +994,7 @@ function initChapterHeroes() {
         const target = document.querySelector(a.getAttribute('href'));
         const toHero = target?.querySelector('[data-chapter-hero]');
         if (toHero) switchChapter(hero, toHero);
-        else if (target) lenis.scrollTo(target, { duration: prefersReducedMotion ? 0 : 1.6 });
+        else if (target) lenis.scrollTo(scrollTarget(target), { duration: prefersReducedMotion ? 0 : 1.6 });
       });
     });
     const name = hero.querySelector('.chapter-hero-name');
@@ -981,9 +1008,22 @@ function initChapterHeroes() {
 
     const edges = card.querySelectorAll('.chapter-hero-edge');
     const cue = hero.querySelector('.chapter-hero-cue');
-    // Arrival: the postcard rises from below the fold, tilted, over the contour paper
     gsap.set(card, { yPercent: 0, scale: 0.84, rotation: -5, borderRadius: 10 });
     gsap.set(edges, { opacity: 0 });
+    // Portal arrival (after Culture): the postcard is already in place, pinned under Culture,
+    // and first shows through the Dhwani ring's hole. It leans in over the pin
+    if (hero.dataset.arrive === 'portal') {
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom bottom', scrub: 1 },
+      });
+      tl.fromTo(card, { scale: 0.84, rotation: -5 }, { scale: 0.95, rotation: -3, duration: 1, ease: 'sine.inOut' }, 0)
+        .to(edges, { opacity: 1, duration: 0.2 }, 0.4)
+        .to(cue, { opacity: 0, duration: 0.15 }, 0.75);
+      hero._heroTriggers = [tl.scrollTrigger];
+      return;
+    }
+    // Arrival: the postcard rises from below the fold, tilted, over the contour paper
     const arrive = gsap.fromTo(card, { yPercent: 55, rotation: -8 }, {
       yPercent: 0, rotation: -5, ease: 'none',
       scrollTrigger: { trigger: hero, start: 'top bottom', end: 'top top', scrub: 0.6 },
@@ -1002,6 +1042,24 @@ function initChapterHeroes() {
 
 initChapterHeroes();
 
+// Festival chapter objects (chapter3d.js): the module loads when a hero comes within two
+// screens, so the opening pages never pay for it
+function initChapterObjects() {
+  const heroes = document.querySelectorAll('[data-chapter-hero][data-object]');
+  if (prefersReducedMotion || !heroes.length || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      import('./chapter3d.js')
+        .then(({ initChapterObject }) => initChapterObject(e.target, { reducedMotion: prefersReducedMotion }))
+        .catch((err) => console.warn('Chapter object failed to load', err));
+    });
+  }, { rootMargin: '200% 0px' });
+  heroes.forEach((h) => io.observe(h));
+}
+initChapterObjects();
+
 // Chapter collage reveal: the section first shows as paper with a brown headline, then the
 // chapter colour tears up from the bottom over it (the cream headline and photos live in the
 // colour layer, so the text swaps colour along the torn edge). The collage section itself
@@ -1014,11 +1072,13 @@ initChapterHeroes();
 // is traced each frame with marching squares and handed to an SVG clipPath (even-odd fill,
 // so lakes become holes).
 const SVGNS = 'http://www.w3.org/2000/svg';
-const hash2 = (x, y) => {
+// Function declarations (hoisted): initAchievement() can draw a coastline while the module is
+// still initialising, before this point has run, when the page reloads scrolled past the hero
+function hash2(x, y) {
   let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-};
+}
 function vnoise(x, y, smooth) {
   const xi = Math.floor(x), yi = Math.floor(y);
   let fx = x - xi, fy = y - yi;
@@ -1065,7 +1125,7 @@ function buildField(w, h, seed, radial = false) {
     ptx: new Float32Array(K), pty: new Float32Array(K), seen: new Uint8Array(K),
   };
 }
-const f1 = (v) => Math.round(v * 10) / 10;
+function f1(v) { return Math.round(v * 10) / 10; }
 // Trace the iso-line of the field at `level`. Land is where the field is above the level.
 // A one-cell ring outside the screen is treated as sea, so every contour closes off-screen.
 function coastPath(F, level) {
@@ -1193,6 +1253,13 @@ function initCollageRise() {
 
 initCollageRise();
 
+// Origin archive: pinned newspaper desk after the Origin collage; it closes the chapter.
+// Its pin is created after pins further down the page, so re-sort by page position.
+initArchive({ ScrollTrigger, buildField, coastPath, reducedMotion: prefersReducedMotion });
+// Act 03: Culture bridge between Origin and Dhwani
+initCulture({ ScrollTrigger, buildField, coastPath, reducedMotion: prefersReducedMotion });
+ScrollTrigger.sort();
+
 // Collage photos drift at different speeds as the section scrolls past
 function initCollages() {
   if (prefersReducedMotion) return;
@@ -1237,6 +1304,34 @@ function initKhai() {
   io.observe(section);
 }
 initKhai();
+
+// Drishti collage: the gold logo floats over it the same way (reuses the Khai float module)
+function initDrishtiFloat() {
+  const section = document.querySelector('.chapter-03 .chapter-collage');
+  if (!section || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    Promise.all([import('./khai.js'), import('./chapter3d.js')]).then(([{ initKhaiMasks }, { buildChapterObject }]) => {
+      const small = window.matchMedia('(max-width: 700px)').matches;
+      initKhaiMasks(section, {
+        reducedMotion: prefersReducedMotion,
+        layout: [
+          { x: 0.54, y: 0.16, size: 0.14, drift: 1.0, lag: 0.55, turn: 0.9, tilt: [0.1, -0.4, 0.08] },
+          { x: 0.12, y: 0.58, size: 0.09, drift: 1.6, lag: 0.35, turn: -1.2, tilt: [-0.05, 0.45, -0.14] },
+          { x: 0.88, y: 0.46, size: 0.075, drift: 0.6, lag: 0.45, turn: 1.4, tilt: [0.12, -0.5, 0.18], desktopOnly: true },
+        ],
+        source: async () => {
+          const logo = await buildChapterObject('drishti', small);
+          logo.update(0, 0.5); // the assembled, held pose
+          return logo.root;
+        },
+      });
+    }).catch(() => {});
+  }, { rootMargin: '100% 0px' });
+  io.observe(section);
+}
+initDrishtiFloat();
 
 // Trail: on desktop the about section pins and the scroll drives a marker along the line;
 // each stop has a waypoint on the path and lights up as the marker reaches it.
@@ -1311,9 +1406,19 @@ function initTrails() {
   // Pins were added after earlier triggers; re-order so everything below measures correctly
   ScrollTrigger.sort();
   ScrollTrigger.refresh();
-  // The browser jumped to any #hash before the pins added their scroll space; jump again
+  // The browser jumped to any #hash before the pins added their scroll space; jump again.
+  // Lenis measured the page before the pins were added, so re-measure first or the jump is
+  // clamped. The browser can jump to the hash once more on load, so repeat it then.
   const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-  if (target) lenis.scrollTo(target, { immediate: true, force: true, offset: -64 });
+  if (target) {
+    const jump = () => {
+      lenis.resize();
+      const t = scrollTarget(target);
+      lenis.scrollTo(t, { immediate: true, force: true, offset: t === target ? -64 : 0 });
+    };
+    jump();
+    if (document.readyState !== 'complete') window.addEventListener('load', () => requestAnimationFrame(jump), { once: true });
+  }
 }
 
 // Sub-nav: swaps in for the trail bar inside a chapter and tracks its sections
@@ -1327,12 +1432,10 @@ function initSubNav() {
   const progressEl = document.getElementById('sub-nav-progress');
   const thumbEl = document.getElementById('sub-nav-thumb');
   const homeLink = document.getElementById('sub-nav-chapter');
-  const stepList = document.getElementById('sub-nav-steps');
   const cta = document.getElementById('sub-nav-cta');
   const barH = 64;
   const pad = (n) => String(n).padStart(2, '0');
   let current = null;
-  let links = [];
   let firsts = [];
 
   const fill = (chapter) => {
@@ -1345,11 +1448,7 @@ function initSubNav() {
     // Chapter accent colour drives the progress line and active dot
     const accent = getComputedStyle(chapter).getPropertyValue('--collage-bg').trim();
     subNav.style.setProperty('--sub-accent', accent || 'var(--brown)');
-    const steps = [['welcome', 'Welcome'], ['about', 'About'], ['stories', 'Stories']]
-      .filter(([key]) => chapter.querySelector(`[data-subnav-section="${key}"]`));
-    stepList.innerHTML = steps.map(([key, label]) => `<li><a href="#${chapter.id}" data-step="${key}">${label}</a></li>`).join('');
-    links = [...stepList.querySelectorAll('a')];
-    firsts = links.map((a) => chapter.querySelector(`[data-subnav-section="${a.dataset.step}"]`));
+    firsts = [...chapter.querySelectorAll('[data-subnav-section]')];
     const next = chapter.dataset.subnavNextHref && document.querySelector(chapter.dataset.subnavNextHref);
     if (next) {
       cta.hidden = false;
@@ -1374,16 +1473,7 @@ function initSubNav() {
   };
 
   function update() {
-    if (!current || !links.length) return;
-    const y = barH + window.innerHeight * 0.35;
-    const tops = firsts.map((el) => (el ? el.getBoundingClientRect().top : Infinity));
-    let i = 0;
-    tops.forEach((top, n) => { if (top <= y) i = n; });
-    const next = tops[i + 1];
-    const frac = next && next !== Infinity ? Math.min(1, Math.max(0, (y - tops[i]) / (next - tops[i]))) : 0;
-    const p = links.length > 1 ? (i + frac) / (links.length - 1) : 1;
-    stepList.style.setProperty('--p', Math.min(1, Math.max(0, p)).toFixed(3));
-    links.forEach((a, n) => a.classList.toggle('is-active', n === i));
+    if (!current || !firsts.length) return;
     // Reading progress through the whole chapter body: 0 at the first section, 1 at the chapter end
     if (firsts[0]) {
       const done = barH - firsts[0].getBoundingClientRect().top;
@@ -1410,13 +1500,205 @@ function initSubNav() {
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
     e.preventDefault();
-    const n = links.indexOf(a);
-    const target = n >= 0 && firsts[n] ? firsts[n] : a.getAttribute('href');
-    lenis.scrollTo(target, { offset: a.id === 'sub-nav-cta' ? 0 : -barH, duration: prefersReducedMotion ? 0 : 1.4 });
+    const target = a.getAttribute('href');
+    const to = scrollTarget(target);
+    lenis.scrollTo(to, { offset: a.id === 'sub-nav-cta' || to !== target ? 0 : -barH, duration: prefersReducedMotion ? 0 : 1.4 });
   });
 }
 initTrails();
 initSubNav();
+
+// Hero videos play only while on screen, and not at all with reduced motion
+(() => {
+  const videos = document.querySelectorAll('.chapter-hero-card .chapter-hero-video');
+  if (!videos.length || prefersReducedMotion) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) e.target.play().catch(() => {});
+      else e.target.pause();
+    });
+  }, { threshold: 0.1 });
+  videos.forEach((v) => io.observe(v));
+})();
+
+let unlockStamp = () => {}; // set by initStamps()
+initStamps();
+initChapterEndings();
+initLegacy();
+
+// Stamps: one per chapter, collected when its closing scene is reached (Origin's at the end of
+// its archive). Saved in local storage; a toast shows each new one.
+function initStamps() {
+  const chapters = [...document.querySelectorAll('.chapter[data-subnav]')];
+  const toast = document.getElementById('stamp-toast');
+  if (!chapters.length || !toast) return;
+  const KEY = 'cet-stamps-v1';
+  let have = [];
+  try { have = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { have = []; }
+  if (!Array.isArray(have)) have = [];
+  chapters.forEach((c) => { if (have.includes(c.id)) c.dataset.stampUnlocked = 'true'; });
+
+  const SHOW_MS = 4200;
+  let hideTimer = 0;
+  const show = (chapter) => {
+    toast.querySelector('.stamp-toast-thumb').style.backgroundImage = `url('${chapter.dataset.subnavThumb}')`;
+    toast.querySelector('.stamp-toast-title').textContent = `New stamp! ${chapter.dataset.subnav}`;
+    toast.querySelector('.stamp-toast-message').textContent = have.length >= chapters.length
+      ? 'You have explored every chapter of the trail.'
+      : 'Keep exploring the trail to collect the rest.';
+    toast.querySelector('.stamp-toast-count').textContent = `${have.length} of ${chapters.length} stamps`;
+    toast.style.setProperty('--toast-ms', `${SHOW_MS}ms`);
+    toast.classList.remove('visible');
+    void toast.offsetWidth; // restart the bar when toasts follow each other
+    toast.classList.add('visible');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => toast.classList.remove('visible'), SHOW_MS);
+  };
+
+  unlockStamp = (chapter) => {
+    if (!chapter || have.includes(chapter.id)) return;
+    have.push(chapter.id);
+    chapter.dataset.stampUnlocked = 'true';
+    try { localStorage.setItem(KEY, JSON.stringify(have)); } catch { /* private mode: keep for this visit */ }
+    show(chapter);
+  };
+
+  // Chapters without a closing scene (Origin) collect their stamp as their last screen leaves
+  chapters.filter((c) => !c.querySelector('[data-chapter-close]')).forEach((c) => {
+    ScrollTrigger.create({
+      trigger: c, start: 'bottom 60%',
+      onEnter: () => { if (c.getBoundingClientRect().bottom > 0) unlockStamp(c); }, // not when jumped past
+    });
+  });
+}
+
+// Chapter endings: the interlude headline fades in line by line, then the closing scene rises
+// over it as a coastline, brings up the closing thought, collects the stamp and darkens before the next act
+function initChapterEndings() {
+  document.querySelectorAll('.chapter-interlude').forEach((el) => {
+    if (prefersReducedMotion) { el.classList.add('is-in'); return; }
+    ScrollTrigger.create({ trigger: el, start: 'top 70%', once: true, onEnter: () => el.classList.add('is-in') });
+    // Sticky offset: hold with the interlude's bottom on the screen's bottom (style.css)
+    const stick = () => el.style.setProperty('--stick', `${Math.min(0, window.innerHeight - el.offsetHeight)}px`);
+    stick();
+    ScrollTrigger.addEventListener('refreshInit', stick);
+  });
+  document.querySelectorAll('[data-chapter-close]').forEach((el, idx) => {
+    const chapter = el.closest('.chapter');
+    const stage = el.querySelector('.chapter-close-stage');
+    if (prefersReducedMotion) {
+      ScrollTrigger.create({ trigger: el, start: 'top 50%', onEnter: () => unlockStamp(chapter) });
+      return;
+    }
+    // Coastline reveal: the pinned stage is clipped to land rising over the interlude
+    const clipId = `close-land-${idx}`;
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('class', 'chapter-close-land');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse" clip-rule="evenodd"><path clip-rule="evenodd" d="M0 0Z"/></clipPath></defs>`;
+    el.appendChild(svg);
+    const landPath = svg.querySelector('path');
+    // Before another chapter: its contour paper rises over the photo as a second coastline,
+    // so the stage is all paper when it unpins and runs straight into the next hero
+    const nextIsChapter = !!chapter?.nextElementSibling?.matches('.chapter');
+    let nextPath = null, nextLayer = null;
+    if (nextIsChapter) {
+      const defs = svg.querySelector('defs');
+      defs.insertAdjacentHTML('beforeend', `<clipPath id="${clipId}-next" clipPathUnits="userSpaceOnUse" clip-rule="evenodd"><path clip-rule="evenodd" d="M0 0Z"/></clipPath>`);
+      nextPath = defs.lastElementChild.querySelector('path');
+      nextLayer = document.createElement('div');
+      nextLayer.className = 'chapter-close-next';
+      nextLayer.setAttribute('aria-hidden', 'true');
+      nextLayer.style.clipPath = `url(#${clipId}-next)`;
+      stage.appendChild(nextLayer);
+      el.classList.add('has-next');
+    }
+    const seed = 23.7 + idx * 13.31;
+    let field = null, nextField = null, drawn = -1, nextDrawn = -1;
+    const drawLand = (t) => {
+      const q = Math.round(t * 1500) / 1500;
+      if (q === drawn) return;
+      drawn = q;
+      stage.style.clipPath = q >= 0.998 ? 'none' : `url(#${clipId})`;
+      if (q >= 0.998) return;
+      if (q <= 0.002) { landPath.setAttribute('d', 'M0 0Z'); return; }
+      if (!field) field = buildField(stage.clientWidth, stage.clientHeight, seed);
+      landPath.setAttribute('d', coastPath(field, field.max + 0.01 - q * (field.max - field.min + 0.02)));
+    };
+    const drawNext = (t) => {
+      if (!nextLayer) return;
+      const q = Math.round(t * 1500) / 1500;
+      if (q === nextDrawn) return;
+      nextDrawn = q;
+      nextLayer.style.visibility = q <= 0.002 ? 'hidden' : 'visible';
+      nextLayer.style.clipPath = q >= 0.998 ? 'none' : `url(#${clipId}-next)`;
+      if (q <= 0.002 || q >= 0.998) return;
+      if (!nextField) nextField = buildField(stage.clientWidth, stage.clientHeight, seed + 7.9);
+      nextPath.setAttribute('d', coastPath(nextField, nextField.max + 0.01 - q * (nextField.max - nextField.min + 0.02)));
+    };
+    const apply = (v, inRange = false) => {
+      // With a next chapter the close is taller (style.css), so the beats sit earlier
+      drawLand(smoothstep(v, 0, nextLayer ? 0.32 : 0.42, 0, 1));
+      stage.style.setProperty('--p', v.toFixed(4));
+      stage.style.setProperty('--line', (nextLayer ? smoothstep(v, 0.34, 0.44, 0, 1) : smoothstep(v, 0.44, 0.58, 0, 1)).toFixed(3));
+      if (nextLayer) {
+        stage.style.setProperty('--dark', smoothstep(v, 0.48, 0.62, 0, 0.35).toFixed(3));
+        // Done as the next chapter's top slides in over the stage (its last 60vh)
+        drawNext(smoothstep(v, 0.5, 0.7, 0, 1));
+      } else {
+        // The last chapter goes dark into the Legacy finale
+        stage.style.setProperty('--dark', smoothstep(v, 0.84, 1, 0, 1).toFixed(3));
+      }
+      // Only while the scene is on screen, so jumping past a chapter does not collect it
+      if (inRange && v > 0.5) unlockStamp(chapter);
+    };
+    ScrollTrigger.create({
+      trigger: el, start: 'top top', end: 'bottom bottom', // top top: the flood starts once the stage is pinned
+      onUpdate: (self) => apply(self.progress, self.isActive),
+      onRefresh: (self) => { field = null; nextField = null; drawn = -1; nextDrawn = -1; apply(self.progress); }, // resized: rebuild the fields
+    });
+    apply(0);
+  });
+}
+
+// Act 08, The Legacy: the 3D finale (legacy3d.js) loads when the section is within two
+// screens. Scroll over the tall section drives the scene and the closing type.
+function initLegacy() {
+  const sec = document.getElementById('legacy');
+  if (!sec || prefersReducedMotion) return;
+  const stage = sec.querySelector('.legacy-stage');
+  const canvas = sec.querySelector('.legacy-canvas');
+  let scene = null;
+  let p = 0;
+  const apply = (v) => {
+    p = v;
+    stage.style.setProperty('--title', smoothstep(v, 0.56, 0.7, 0, 1).toFixed(3));
+    stage.style.setProperty('--line', smoothstep(v, 0.7, 0.8, 0, 1).toFixed(3));
+    stage.style.setProperty('--fade', smoothstep(v, 0.9, 1, 0, 1).toFixed(3));
+    if (scene) scene.setProgress(v);
+  };
+  ScrollTrigger.create({
+    trigger: sec, start: 'top top', end: 'bottom bottom',
+    onUpdate: (self) => apply(self.progress),
+    onRefresh: (self) => apply(self.progress),
+    onToggle: (self) => scene && scene.setActive(self.isActive),
+  });
+  apply(0);
+  const io = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    import('./legacy3d.js')
+      .then(({ initLegacyScene }) => initLegacyScene(canvas))
+      .then((s) => {
+        scene = s;
+        scene.setProgress(p);
+        const r = sec.getBoundingClientRect();
+        scene.setActive(r.top <= 0 && r.bottom >= window.innerHeight);
+      })
+      .catch((err) => console.warn('Legacy scene failed to load', err));
+  }, { rootMargin: '200% 0px' });
+  io.observe(sec);
+}
 
 // Opening sequence (first ~5 seconds): quote types on black, hard cut to the title,
 // slow push on the 3D campus scene, then the scroll cue fades in.

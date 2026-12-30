@@ -6,7 +6,7 @@
   <title>This is CET</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Dancing+Script:wght@400;700&family=Inter:wght@300;400;600;800;900&family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Dancing+Script:wght@400;700&family=Inter:wght@300;400;600;800;900&family=Oswald:wght@400;500;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body id="top" class="is-intro">
@@ -16,10 +16,9 @@
     <a class="sub-nav-chapter" id="sub-nav-chapter" href="#top">
       <span class="sub-nav-thumb" id="sub-nav-thumb" aria-hidden="true"></span>
       <span class="sub-nav-name"><small id="sub-nav-count">Exploring</small><span id="sub-nav-title"></span></span>
+      <span class="sub-nav-progress" id="sub-nav-progress" aria-hidden="true"></span>
     </a>
-    <ol class="sub-nav-steps" id="sub-nav-steps"></ol>
     <a class="sub-nav-cta" id="sub-nav-cta" href="#top"></a>
-    <span class="sub-nav-progress" id="sub-nav-progress" aria-hidden="true"></span>
   </nav>
   <!-- Reduced motion preference state -->
   <div id="reduced-motion-indicator" aria-live="polite" hidden>
@@ -79,7 +78,7 @@
           <dd class="visually-hidden">about 450</dd>
         </div>
       </dl>
-      <p class="ach-note">2026-27 season, figures as of mid-December 2026. Recruitment runs until April. Source: CET placement officer Prof. Mathew John, via <a href="https://www.newindianexpress.com/states/kerala/2026/Dec/23/cet-records-502-placement-offers-by-december-nearly-double-last-years-tally-for-same-period" target="_blank" rel="noopener">The New Indian Express, 23 Dec 2026</a>. To be confirmed with the college before launch.</p>
+      <p class="ach-note">2026-27 season, figures as of mid-December 2026. Recruitment runs until April. Source: CET placement officer Prof. Mathew John, via <a href="https://www.newindianexpress.com/states/kerala/2026/Dec/23/cet-records-502-placement-offers-by-december-nearly-double-last-years-tally-for-same-period" target="_blank" rel="noopener">The New Indian Express, 23 Dec 2026</a>.</p>
       <p class="ach-handoff">Every one of these journeys began <span>in 1939</span></p>
       <!-- Coastline handoff: Origin's contour paper rises over the night as land; the copy turns brown where it passes -->
       <div class="ach-land" aria-hidden="true">
@@ -122,67 +121,152 @@
         <svg class="collage-edge" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,0 L1440,0 L1440,70 L1409,60 L1370,71 L1333,107 L1299,73 L1269,116 L1231,90 L1207,75 L1177,93 L1142,105 L1127,70 L1095,103 L1078,86 L1034,48 L1018,80 L984,74 L957,89 L931,88 L890,94 L857,97 L817,110 L802,114 L779,100 L762,114 L719,77 L688,78 L671,88 L650,109 L621,98 L606,82 L579,100 L561,93 L528,104 L484,99 L445,65 L425,88 L389,68 L344,52 L306,66 L270,97 L234,109 L219,103 L201,98 L184,95 L161,102 L135,80 L100,94 L58,109 L42,83 L13,109 L0,0 Z"/><path d="M226,147 l6,-3 l3,5 l-10,1 z M797,135 l11,-7 l5,9 l-15,3 z M165,132 l13,-3 l6,5 l-17,1 z M827,133 l9,-6 l4,8 l-13,3 z M106,137 l8,-4 l4,6 l-12,2 z M56,129 l8,-5 l4,7 l-12,2 z M1069,132 l21,-3 l10,5 l-25,1 z"/></svg>
       </section>
 
-      <!-- About + trail -->
-      <section class="chapter-trail" data-subnav-section="about" data-trail aria-labelledby="origin-about-title">
-        <div class="trail-grid">
-          <div class="trail-map">
-            <div class="trail-figure">
-            <svg class="trail-map-svg" viewBox="0 0 300 560" aria-hidden="true" focusable="false">
-              <path class="trail-map-base" d="M240,40 C250,90 205,110 200,150 C195,195 150,205 140,250 C130,300 175,310 150,360 C130,400 80,410 78,460 C76,500 60,515 60,520" pathLength="1"/>
-              <path class="trail-map-line" d="M240,40 C250,90 205,110 200,150 C195,195 150,205 140,250 C130,300 175,310 150,360 C130,400 80,410 78,460 C76,500 60,515 60,520" pathLength="1"/>
-              <circle class="trail-map-ring" cx="240" cy="40" r="7"/>
-              <circle class="trail-map-ring" cx="60" cy="520" r="7"/>
-            </svg>
-            <p class="trail-map-label start"><span>Start</span>1939</p>
-            <p class="trail-map-label end"><span>End</span>Today</p>
+      <!-- Origin archive (Act 02): a desk of designed newspaper editorials. Scroll moves a camera
+           across the desk; the focused article stays sharp while the rest falls into lens blur. -->
+      <section class="archive" id="origin-archive" data-subnav-section="archive" aria-labelledby="archive-title">
+        <div class="archive-stage">
+          <h3 class="visually-hidden" id="archive-title">From the CET archive: five designed editorials</h3>
+          <div class="archive-room" aria-hidden="true"></div>
+          <div class="archive-desk">
+          <article class="paper" aria-labelledby="archive-head-1">
+            <div class="paper-sheet">
+              <header class="paper-mast" aria-hidden="true">
+                <span class="mast-name">The CET Archive</span>
+                <span class="mast-line"><span>No. 01</span><span>Designed historical editorial</span><span>3 July 1939</span></span>
+              </header>
+              <div class="paper-body">
+                <section class="paper-article">
+                  <p class="art-dateline">Thiruvananthapuram, 3 July 1939</p>
+                  <h4 class="art-head" id="archive-head-1">An engineering institution is born</h4>
+                  <figure class="art-figure"><span class="art-photo"><img src="/images/cet/maharaja-1931.jpg" alt="Portrait of Maharaja Sri Chithira Thirunal Balarama Varma" loading="lazy" decoding="async"></span><figcaption class="art-cap">Maharaja Sri Chithira Thirunal Balarama Varma, 1931. Photo: unknown photographer, public domain, via Wikimedia Commons.</figcaption></figure>
+                  <p class="art-text">On 3 July 1939 the first classes met at the first engineering college in Travancore, during the reign of Maharaja Sri Chithira Thirunal Balarama Varma. CET began as a constituent college of Travancore University, with 21 students each in degree and diploma courses in Civil, Mechanical and Electrical Engineering. The college still marks 3 July as Inception Day.</p>
+                </section>
+                <div class="paper-filler" aria-hidden="true"><span class="fill-head"></span><span class="fill-text" style="height:200px"></span><span class="fill-pic"></span><span class="fill-head short"></span><span class="fill-text" style="height:260px"></span></div>
+              </div>
             </div>
-            <ol class="fest-stops">
-              <li class="is-active"><span>1939</span> First classes, 3 July</li>
-              <li><span>1960</span> Moves to Sreekariyam</li>
-              <li><span>Today</span> 8 departments, ~5,000 students</li>
-            </ol>
-            <p class="trail-days">80+ years</p>
+          </article>
+          <article class="paper flip" aria-labelledby="archive-head-2">
+            <div class="paper-sheet">
+              <header class="paper-mast" aria-hidden="true">
+                <span class="mast-name">The CET Archive</span>
+                <span class="mast-line"><span>No. 02</span><span>Designed historical editorial</span><span>The early years</span></span>
+              </header>
+              <div class="paper-body">
+                <section class="paper-article">
+                  <p class="art-dateline">The early years</p>
+                  <h4 class="art-head" id="archive-head-2">Building the foundation</h4>
+                  <figure class="art-figure"><span class="art-photo"><img src="/images/cet/old-electrical-lab.jpg" alt="The old Electrical Lab at CET" loading="lazy" decoding="async"></span><figcaption class="art-cap">The old Electrical Lab. Photo: Akhilan, CC BY-SA 3.0, via Wikimedia Commons.</figcaption></figure>
+                  <p class="art-text">CET&rsquo;s first home was the former office and bungalow of the Chief Engineer, the building that now houses the Post Master General&rsquo;s office near the Planetarium. Its first principal was Maj. T. H. Mathewman. In the late 1950s, after the Directorate of Technical Education was set up, the college came under the Government of Kerala.</p>
+                </section>
+                <div class="paper-filler" aria-hidden="true"><span class="fill-head"></span><span class="fill-text" style="height:200px"></span><span class="fill-pic"></span><span class="fill-head short"></span><span class="fill-text" style="height:260px"></span></div>
+              </div>
+            </div>
+          </article>
+          <article class="paper" aria-labelledby="archive-head-3">
+            <div class="paper-sheet">
+              <header class="paper-mast" aria-hidden="true">
+                <span class="mast-name">The CET Archive</span>
+                <span class="mast-line"><span>No. 03</span><span>Designed historical editorial</span><span>1960</span></span>
+              </header>
+              <div class="paper-body">
+                <section class="paper-article">
+                  <p class="art-dateline">Sreekariyam, 1960</p>
+                  <h4 class="art-head" id="archive-head-3">A new home at Sreekariyam</h4>
+                  <figure class="art-figure"><span class="art-photo"><img src="/images/cet/old-main-building.jpg" alt="The old main building at the Sreekariyam campus" loading="lazy" decoding="async"></span><figcaption class="art-cap">The old main building. Photo: Akhilan, CC BY-SA 3.0, via Wikimedia Commons.</figcaption></figure>
+                  <p class="art-text">In 1960 the college moved to its present campus at Sreekariyam, now 80 acres. Postgraduate study had already begun: the first M.Tech courses, in Structural, Geotechnical and Hydraulics Engineering, started in 1958.</p>
+                </section>
+                <div class="paper-filler" aria-hidden="true"><span class="fill-head"></span><span class="fill-text" style="height:200px"></span><span class="fill-pic"></span><span class="fill-head short"></span><span class="fill-text" style="height:260px"></span></div>
+              </div>
+            </div>
+          </article>
+          <article class="paper flip" aria-labelledby="archive-head-4">
+            <div class="paper-sheet">
+              <header class="paper-mast" aria-hidden="true">
+                <span class="mast-name">The CET Archive</span>
+                <span class="mast-line"><span>No. 04</span><span>Designed historical editorial</span><span>The growing years</span></span>
+              </header>
+              <div class="paper-body">
+                <section class="paper-article">
+                  <p class="art-dateline">The growing years</p>
+                  <h4 class="art-head" id="archive-head-4">From three departments to a growing institution</h4>
+                  <figure class="art-figure"><span class="art-photo"><img src="/images/cet/cse-building.jpg" alt="A CET department building" loading="lazy" decoding="async"></span><figcaption class="art-cap">A CET department building. Photo: Athulvis, CC BY-SA 3.0, via Wikimedia Commons.</figcaption></figure>
+                  <p class="art-text">The Sreekariyam years brought new disciplines. Architecture education in Kerala began at CET in 1964, and Electronics and Communication followed in 1964-65 with 33 students. In 1984 CET started Kerala&rsquo;s first B.Tech in Computer Science. A part-time MBA began in 1985 and went full-time in 2000.</p>
+                </section>
+                <div class="paper-filler" aria-hidden="true"><span class="fill-head"></span><span class="fill-text" style="height:200px"></span><span class="fill-pic"></span><span class="fill-head short"></span><span class="fill-text" style="height:260px"></span></div>
+              </div>
+            </div>
+          </article>
+          <article class="paper" aria-labelledby="archive-head-5">
+            <div class="paper-sheet">
+              <header class="paper-mast" aria-hidden="true">
+                <span class="mast-name">The CET Archive</span>
+                <span class="mast-line"><span>No. 05</span><span>Designed historical editorial</span><span>Today</span></span>
+              </header>
+              <div class="paper-body">
+                <section class="paper-article">
+                  <p class="art-dateline">Today</p>
+                  <h4 class="art-head" id="archive-head-5">A legacy that continues</h4>
+                  <figure class="art-figure"><span class="art-photo"><img src="/images/cet/main-building.jpg" alt="The CET main building today" loading="lazy" decoding="async"></span><figcaption class="art-cap">The main building today. Photo: Akhilan, CC BY-SA 4.0, via Wikimedia Commons.</figcaption></figure>
+                  <p class="art-text">CET is owned by the Government of Kerala and affiliated to APJ Abdul Kalam Technological University. Eight departments offer nine undergraduate and 29 postgraduate programmes, plus MBA, MCA and PhD, to about 5,000 students. All B.Tech programmes are NBA-accredited, and in NIRF 2025 CET ranked 15th in Architecture.</p>
+                </section>
+                <div class="paper-filler" aria-hidden="true"><span class="fill-head"></span><span class="fill-text" style="height:200px"></span><span class="fill-pic"></span><span class="fill-head short"></span><span class="fill-text" style="height:260px"></span></div>
+              </div>
+            </div>
+          </article>
+          <article class="paper paper-closing" data-subnav-section="close" aria-label="Every legacy has a beginning">
+            <div class="paper-sheet">
+              <header class="paper-mast" aria-hidden="true">
+                <span class="mast-name">The CET Archive</span>
+                <span class="mast-line"><span>Origin</span><span>Designed historical editorial</span><span>1939 &ndash; today</span></span>
+              </header>
+              <div class="closing-body">
+                <p class="closing-statement">Every legacy has a beginning.</p>
+              </div>
+            </div>
+          </article>
           </div>
-          <div class="trail-about">
-            <p class="trail-about-kicker">About</p>
-            <h3 class="trail-about-title" id="origin-about-title">Founding Story</h3>
-            <p class="trail-about-text">CET opened on 3 July 1939 as the first engineering college in Travancore, with 21 students each in degree and diploma courses in Civil, Mechanical and Electrical. It began in the Chief Engineer's old bungalow, now the PMG office, and moved to its Sreekariyam campus in 1960.</p>
-            <ul class="stop-list">
-              <li class="stop-item">NBA-accredited B.Tech programmes</li>
-              <li class="stop-item">NIRF 2025: 15th in Architecture</li>
-              <li class="stop-item">9 UG and 29 PG programmes</li>
-            </ul>
-          </div>
+          <div class="archive-blur b1" aria-hidden="true"></div>
+          <div class="archive-blur b2" aria-hidden="true"></div>
+          <div class="archive-bokeh" aria-hidden="true"></div>
         </div>
       </section>
-
-      <div class="chapter-story-carousel" data-subnav-section="stories" id="chapter-01-stories" aria-label="Chapter story carousel">
-        <div class="story-carousel-inner" role="region" aria-label="Story carousel">
-          <!-- Items generated by main.js -->
-        </div>
-        <button class="story-carousel-nav prev" aria-label="Previous story" role="button">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M15 18l-6-6 6-6"/>
-          </svg>
-        </button>
-        <button class="story-carousel-nav next" aria-label="Next story" role="button">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
-        </button>
-        <div class="story-carousel-dots"></div>
-      </div>
     </div>
   </section>
 
-  <!-- Chapter 02: Dhwani -->
-  <section class="chapter chapter-02" id="chapter-02" data-subnav="Dhwani" data-subnav-thumb="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=120&h=120&fit=crop" data-subnav-next="Drishti" data-subnav-next-href="#chapter-03" aria-label="Chapter Dhwani" data-stamp-unlocked="false">
+  <!-- Act 03: Culture. A short bridge from the Origin archive into the festival chapters.
+       Photos are placeholders (except the campus one) until real CET event photography arrives. -->
+  <section class="culture" id="culture" aria-labelledby="culture-title">
+    <div class="culture-stage">
+      <div class="culture-bg" aria-hidden="true"></div>
+      <div class="culture-head">
+        <p class="culture-eyebrow">The heartbeat of CET</p>
+        <h2 class="culture-title" id="culture-title" aria-label="Culture"><span aria-hidden="true">Culture</span></h2>
+      </div>
+      <canvas class="culture-canvas" aria-hidden="true"></canvas>
+      <ul class="culture-cards" aria-label="Moments from CET culture">
+            <li class="culture-card"><img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=640&h=800&fit=crop" alt="" loading="lazy" decoding="async"><span>Concerts</span></li>
+            <li class="culture-card"><img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=640&h=800&fit=crop" alt="" loading="lazy" decoding="async"><span>Performances</span></li>
+            <li class="culture-card"><img src="/images/cet/old-campus.jpg" alt="" loading="lazy" decoding="async"><span>Campus memories</span></li>
+            <li class="culture-card"><img src="https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=640&h=800&fit=crop" alt="" loading="lazy" decoding="async"><span>Festival crowds</span></li>
+            <li class="culture-card"><img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=640&h=800&fit=crop" alt="" loading="lazy" decoding="async"><span>Celebrations</span></li>
+            <li class="culture-card"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=640&h=800&fit=crop" alt="" loading="lazy" decoding="async"><span>Art and creativity</span></li>
+      </ul>
+      <p class="culture-close">More than events.<br><em>It&rsquo;s a feeling.</em></p>
+      <svg class="culture-clips" aria-hidden="true" width="0" height="0"><defs>
+        <clipPath id="culture-rise-clip" clipPathUnits="userSpaceOnUse" clip-rule="evenodd"><path clip-rule="evenodd" d="M0 0Z"/></clipPath>
+      </defs></svg>
+    </div>
+  </section>
+
+  <!-- Chapter 02: Dhwani -->  <section class="chapter chapter-02 is-after-culture" id="chapter-02" data-subnav="Dhwani" data-subnav-thumb="/images/pending/dhwani/photos/pro-show.webp" data-subnav-next="Drishti" data-subnav-next-href="#chapter-03" aria-label="Chapter Dhwani" data-stamp-unlocked="false">
     <div class="chapter-inner">
-      <!-- Chapter hero: full-bleed photo that shrinks into a postcard on scroll -->
-      <div class="chapter-hero" data-chapter-hero>
+      <!-- Chapter hero: full-bleed photo that shrinks into a postcard on scroll.
+           data-arrive="portal": it is pinned under the end of Culture and first shows through
+           the hole of the Dhwani ring (see .is-after-culture and culture.js) -->
+      <div class="chapter-hero" data-chapter-hero data-arrive="portal" data-object="feather">
         <div class="chapter-hero-pin">
           <div class="chapter-hero-card">
-            <div class="chapter-hero-photo" role="img" aria-label="Dhwani, the CET cultural fest" style="background-image: url('https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1920&h=1080&fit=crop');"></div>
+            <div class="chapter-hero-photo" role="img" aria-label="Dhwani, the CET cultural fest" style="background-image: url('/images/pending/dhwani/photos/pro-show.webp');"><video class="chapter-hero-video is-rotated-right" src="/videos/dhwani-hero.mp4" muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video></div>
             <div class="chapter-hero-copy">
               <p class="chapter-hero-kicker"><span class="chapter-hero-the">The</span> Cultural Fest</p>
               <h2 class="chapter-title chapter-hero-name">Dhwani</h2>
@@ -195,12 +279,12 @@
       </div>
       <!-- Collage: chapter-colour section with a giant headline and drifting photos -->
       <section class="chapter-collage" data-subnav-section="welcome" data-collage aria-labelledby="dhwani-collage-title">
-        <div class="collage-photo c1" data-speed="0.6" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c2" data-speed="1" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c3" data-speed="1.4" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c4" data-speed="0.8" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c5" data-speed="1.2" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c6" data-speed="1.6" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1562774053-701939374585?w=600&h=600&fit=crop');"></div>
+        <div class="collage-photo c1" data-speed="0.6" aria-hidden="true" style="background-image: url('/images/pending/dhwani/photos/singer-lights.webp');"></div>
+        <div class="collage-photo c2" data-speed="1" aria-hidden="true" style="background-image: url('/images/pending/dhwani/photos/flea-market.webp');"></div>
+        <div class="collage-photo c3" data-speed="1.4" aria-hidden="true" style="background-image: url('/images/pending/dhwani/photos/dj-set.webp');"></div>
+        <div class="collage-photo c4" data-speed="0.8" aria-hidden="true" style="background-image: url('/images/pending/dhwani/photos/crowd.webp');"></div>
+        <div class="collage-photo c5" data-speed="1.2" aria-hidden="true" style="background-image: url('/images/pending/dhwani/photos/open-stage.webp');"></div>
+        <div class="collage-photo c6" data-speed="1.6" aria-hidden="true" style="background-image: url('/images/pending/dhwani/photos/flea-stalls.webp');"></div>
         <div class="collage-copy">
           <p class="collage-eyebrow">Welcome <span>To</span> Dhwani</p>
           <h3 class="collage-title" id="dhwani-collage-title"><span>Where the</span> <span>campus finds</span> <span>its rhythm</span></h3>
@@ -260,17 +344,32 @@
         </button>
         <div class="story-carousel-dots"></div>
       </div>
+      <!-- Interlude (scene G): copy TBC with the fest team -->
+      <section class="chapter-interlude" data-subnav-section="close" aria-labelledby="dhwani-interlude-title">
+        <p class="interlude-kicker">The story</p>
+        <p class="interlude-caps">Music · Dance · Theatre · Pro shows</p>
+        <h3 class="interlude-title" id="dhwani-interlude-title"><span>On stage,</span> <span class="is-accent">backstage,</span> <span>in the crowd.</span></h3>
+        <p class="interlude-text">Performances, pro shows and the volunteers who make them happen. Dhwani is the students on stage, the crew behind it and the audience in front of it.</p>
+      </section>
+
+      <!-- Close (scene H): full-screen media with the closing thought; collecting the stamp -->
+      <section class="chapter-close" data-chapter-close aria-label="Dhwani: closing">
+        <div class="chapter-close-stage">
+          <div class="chapter-close-media" role="img" aria-label="Dhwani" style="background-image: url('/images/pending/dhwani/photos/singer-smoke.webp');"></div>
+          <p class="chapter-close-line">Where the campus finds its rhythm.</p>
+        </div>
+      </section>
     </div>
   </section>
 
   <!-- Chapter 03: Drishti -->
-  <section class="chapter chapter-03" id="chapter-03" data-subnav="Drishti" data-subnav-thumb="https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=120&h=120&fit=crop" data-subnav-next="Disha" data-subnav-next-href="#chapter-04" aria-label="Chapter Drishti" data-stamp-unlocked="false">
+  <section class="chapter chapter-03" id="chapter-03" data-subnav="Drishti" data-subnav-thumb="/images/pending/drishti/sophia-2022.jpg" data-subnav-next="Disha" data-subnav-next-href="#chapter-04" aria-label="Chapter Drishti" data-stamp-unlocked="false">
     <div class="chapter-inner">
       <!-- Chapter hero: full-bleed photo that shrinks into a postcard on scroll -->
-      <div class="chapter-hero" data-chapter-hero>
+      <div class="chapter-hero" data-chapter-hero data-object="drishti">
         <div class="chapter-hero-pin">
           <div class="chapter-hero-card">
-            <div class="chapter-hero-photo" role="img" aria-label="Drishti" style="background-image: url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1920&h=1080&fit=crop');"></div>
+            <div class="chapter-hero-photo" role="img" aria-label="Drishti" style="background-image: url('/images/pending/drishti/sophia-2022.jpg');"><video class="chapter-hero-video" src="/videos/drishti-hero.mp4" muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video></div>
             <div class="chapter-hero-copy">
               <p class="chapter-hero-kicker"><span class="chapter-hero-the">The</span> Technical Fest</p>
               <h2 class="chapter-title chapter-hero-name">Drishti</h2>
@@ -284,12 +383,12 @@
 
       <!-- Collage: chapter-colour section with a giant headline and drifting photos -->
       <section class="chapter-collage" data-subnav-section="welcome" data-collage aria-labelledby="drishti-collage-title">
-        <div class="collage-photo c1" data-speed="0.6" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c2" data-speed="1" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c3" data-speed="1.4" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c4" data-speed="0.8" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1562774053-701939374585?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c5" data-speed="1.2" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&h=600&fit=crop');"></div>
-        <div class="collage-photo c6" data-speed="1.6" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600&h=600&fit=crop');"></div>
+        <div class="collage-photo c1" data-speed="0.6" aria-hidden="true" style="background-image: url('/images/pending/drishti/sophia-2022.jpg');"></div>
+        <div class="collage-photo c2" data-speed="1" aria-hidden="true" style="background-image: url('/images/pending/drishti/robosoccer.jpg');"></div>
+        <div class="collage-photo c3" data-speed="1.4" aria-hidden="true" style="background-image: url('/images/pending/drishti/panel-2024.jpg');"></div>
+        <div class="collage-photo c4" data-speed="0.8" aria-hidden="true" style="background-image: url('/images/pending/drishti/robowar-25kg.jpg');"></div>
+        <div class="collage-photo c5" data-speed="1.2" aria-hidden="true" style="background-image: url('/images/pending/drishti/fpga-workshop.jpg');"></div>
+        <div class="collage-photo c6" data-speed="1.6" aria-hidden="true" style="background-image: url('/images/pending/drishti/robowar-8kg.jpg');"></div>
         <div class="collage-copy">
           <p class="collage-eyebrow">Welcome <span>To</span> Drishti</p>
           <h3 class="collage-title" id="drishti-collage-title"><span>Where ideas</span> <span>get built</span></h3>
@@ -351,24 +450,39 @@
         </button>
         <div class="story-carousel-dots"></div>
       </div>
+      <!-- Interlude (scene G): copy TBC with the fest team -->
+      <section class="chapter-interlude" data-subnav-section="close" aria-labelledby="drishti-interlude-title">
+        <p class="interlude-kicker">The story</p>
+        <p class="interlude-caps">Competitions · Workshops · Hackathons · Projects</p>
+        <h3 class="interlude-title" id="drishti-interlude-title"><span>Ideas,</span> <span class="is-accent">built</span> <span>by hand.</span></h3>
+        <p class="interlude-text">Technical competitions, workshops, hackathons and student projects. Drishti is where CETians experiment, collaborate and solve problems together.</p>
+      </section>
+
+      <!-- Close (scene H): full-screen media with the closing thought; collecting the stamp -->
+      <section class="chapter-close" data-chapter-close aria-label="Drishti: closing">
+        <div class="chapter-close-stage">
+          <div class="chapter-close-media" role="img" aria-label="Drishti" style="background-image: url('/images/pending/drishti/panel-2024.jpg');"></div>
+          <p class="chapter-close-line">Where curiosity becomes creation.</p>
+        </div>
+      </section>
     </div>
   </section>
 
   <!-- Chapter 04: Disha -->
-  <section class="chapter chapter-04" id="chapter-04" data-subnav="Disha" data-subnav-thumb="https://images.unsplash.com/photo-1562774053-701939374585?w=120&h=120&fit=crop" data-subnav-next="Sargam" data-subnav-next-href="#chapter-05" aria-label="Chapter Disha" data-stamp-unlocked="false">
+  <section class="chapter chapter-04" id="chapter-04" data-subnav="Disha" data-subnav-thumb="https://images.unsplash.com/photo-1562774053-701939374585?w=120&h=120&fit=crop" aria-label="Chapter Disha" data-stamp-unlocked="false">
     <div class="chapter-inner">
       <!-- Chapter hero: full-bleed photo that shrinks into a postcard on scroll -->
-      <div class="chapter-hero" data-chapter-hero>
+      <div class="chapter-hero" data-chapter-hero data-object="disha">
         <div class="chapter-hero-pin">
           <div class="chapter-hero-card">
             <div class="chapter-hero-photo" role="img" aria-label="Disha" style="background-image: url('https://images.unsplash.com/photo-1562774053-701939374585?w=1920&h=1080&fit=crop');"></div>
             <div class="chapter-hero-copy">
-              <p class="chapter-hero-kicker"><span class="chapter-hero-the">The</span> Leadership Fest</p>
+              <p class="chapter-hero-kicker"><span class="chapter-hero-the">The</span> Fresher&rsquo;s Fest</p>
               <h2 class="chapter-title chapter-hero-name">Disha</h2>
             </div>
           </div>
           <a class="chapter-hero-edge prev" href="#chapter-03"><span class="chapter-hero-diamond" aria-hidden="true">&larr;</span><span class="chapter-hero-edge-label">Prev. chapter</span><span class="visually-hidden">: Drishti</span></a>
-          <a class="chapter-hero-edge next" href="#chapter-05"><span class="chapter-hero-edge-label">Next. chapter</span><span class="chapter-hero-diamond" aria-hidden="true">&rarr;</span><span class="visually-hidden">: Sargam</span></a>
+          <!-- <a class="chapter-hero-edge next" href="#chapter-05">Sargam</a> (disabled with chapter 05) -->
           <p class="chapter-hero-cue">Scroll to explore</p>
         </div>
       </div>
@@ -383,7 +497,7 @@
         <div class="collage-photo c6" data-speed="1.6" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&h=600&fit=crop');"></div>
         <div class="collage-copy">
           <p class="collage-eyebrow">Welcome <span>To</span> Disha</p>
-          <h3 class="collage-title" id="disha-collage-title"><span>Where leaders</span> <span>find</span> <span>direction</span></h3>
+          <h3 class="collage-title" id="disha-collage-title"><span>Your first</span> <span>chapter</span> <span>at CET</span></h3>
         </div>
         <svg class="collage-edge" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,0 L1440,0 L1440,81 L1413,91 L1393,80 L1376,109 L1340,98 L1316,71 L1275,107 L1240,96 L1209,70 L1170,81 L1147,81 L1111,91 L1075,86 L1059,62 L1030,64 L1013,59 L978,57 L950,56 L917,72 L875,63 L841,108 L797,117 L761,82 L718,79 L693,99 L661,74 L647,101 L615,114 L600,73 L564,72 L541,84 L526,66 L511,80 L467,53 L427,90 L399,45 L379,89 L362,90 L341,51 L297,63 L280,96 L243,92 L221,72 L190,87 L166,116 L129,103 L115,109 L82,116 L67,113 L40,114 L8,67 L0,0 Z"/><path d="M630,119 l19,-6 l9,8 l-23,3 z M551,142 l10,-3 l5,5 l-14,1 z M53,145 l15,-5 l7,7 l-19,2 z M198,132 l21,-4 l10,6 l-25,2 z M1245,134 l7,-3 l3,5 l-11,1 z M354,144 l21,-6 l10,8 l-25,3 z M1157,126 l7,-3 l3,5 l-11,1 z"/></svg>
       </section>
@@ -411,8 +525,11 @@
           </div>
           <div class="trail-about">
             <p class="trail-about-kicker">About</p>
-            <h3 class="trail-about-title" id="disha-about-title">The Leadership Fest</h3>
-            <p class="trail-about-text">Disha is CET's leadership festival, a space for talks, discussions and people shaping what comes next.</p>
+            <h3 class="trail-about-title" id="disha-about-title">The Fresher&rsquo;s Fest</h3>
+            <p class="trail-about-text">Every new beginning deserves a celebration.</p>
+            <p class="trail-about-text">DISHA is CET&rsquo;s flagship fresher&rsquo;s festival, welcoming the newest members of the CET community into campus life. Through interdepartmental competitions, cultural performances, technical challenges, sports and creative events, freshers discover their talents, build friendships and find their place in CET.</p>
+            <p class="trail-about-text">Different departments. New friendships. A shared beginning.</p>
+            <p class="trail-about-tag">Where Potential Takes the Stage.</p>
           </div>
         </div>
       </section>
@@ -433,19 +550,34 @@
         </button>
         <div class="story-carousel-dots"></div>
       </div>
+      <!-- Interlude (scene G): copy TBC with the fest team -->
+      <section class="chapter-interlude" data-subnav-section="close" aria-labelledby="disha-interlude-title">
+        <p class="interlude-kicker">The story</p>
+        <p class="interlude-caps">Freshers · Departments · Competition</p>
+        <h3 class="interlude-title" id="disha-interlude-title"><span>A new batch.</span> <span class="is-accent">Every</span> <span>department.</span></h3>
+        <p class="interlude-text">Freshers discover campus life while departments meet in friendly rivalry. Disha is where new CETians find their team and their first friendships.</p>
+      </section>
+
+      <!-- Close (scene H): full-screen media with the closing thought; collecting the stamp -->
+      <section class="chapter-close" data-chapter-close aria-label="Disha: closing">
+        <div class="chapter-close-stage">
+          <div class="chapter-close-media" role="img" aria-label="Disha" style="background-image: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1920&h=1080&fit=crop');"></div>
+          <p class="chapter-close-line">Different departments. One shared beginning.</p>
+        </div>
+      </section>
     </div>
   </section>
 
-  <!-- Chapter 05: Sargam -->
+<!-- Chapter 05: Sargam (disabled for now: remove this comment wrapper, and the opening and closing markers, to restore. Inner comments are shown as [..])
   <section class="chapter chapter-05" id="chapter-05" data-subnav="Sargam" data-subnav-thumb="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=120&h=120&fit=crop" aria-label="Chapter Sargam" data-stamp-unlocked="false">
     <div class="chapter-inner">
-      <!-- Chapter hero: full-bleed photo that shrinks into a postcard on scroll -->
-      <div class="chapter-hero" data-chapter-hero>
+      [Chapter hero: full-bleed photo that shrinks into a postcard on scroll]
+      <div class="chapter-hero" data-chapter-hero data-object="sargam">
         <div class="chapter-hero-pin">
           <div class="chapter-hero-card">
             <div class="chapter-hero-photo" role="img" aria-label="Sargam" style="background-image: url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1920&h=1080&fit=crop');"></div>
             <div class="chapter-hero-copy">
-              <p class="chapter-hero-kicker"><span class="chapter-hero-the">The</span> To be announced</p>
+              <p class="chapter-hero-kicker"><span class="chapter-hero-the">The</span> Arts Fest</p>
               <h2 class="chapter-title chapter-hero-name">Sargam</h2>
             </div>
           </div>
@@ -454,7 +586,7 @@
         </div>
       </div>
 
-      <!-- Collage: chapter-colour section with a giant headline and drifting photos -->
+      [Collage: chapter-colour section with a giant headline and drifting photos]
       <section class="chapter-collage" data-subnav-section="welcome" data-collage aria-labelledby="sargam-collage-title">
         <div class="collage-photo c1" data-speed="0.6" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=600&h=600&fit=crop');"></div>
         <div class="collage-photo c2" data-speed="1" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1562774053-701939374585?w=600&h=600&fit=crop');"></div>
@@ -464,12 +596,12 @@
         <div class="collage-photo c6" data-speed="1.6" aria-hidden="true" style="background-image: url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&h=600&fit=crop');"></div>
         <div class="collage-copy">
           <p class="collage-eyebrow">Welcome <span>To</span> Sargam</p>
-          <h3 class="collage-title" id="sargam-collage-title"><span>Another stop</span> <span>on the</span> <span>trail</span></h3>
+          <h3 class="collage-title" id="sargam-collage-title"><span>Every talent</span> <span>deserves</span> <span>a stage</span></h3>
         </div>
         <svg class="collage-edge" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,0 L1440,0 L1440,84 L1404,103 L1380,69 L1359,79 L1323,74 L1301,75 L1259,94 L1242,102 L1211,113 L1192,110 L1155,68 L1118,70 L1086,71 L1048,64 L1004,75 L971,71 L955,83 L926,48 L885,87 L861,107 L818,95 L775,86 L757,110 L716,118 L676,88 L643,72 L598,66 L572,94 L529,72 L507,80 L486,56 L462,87 L442,49 L409,88 L369,49 L339,53 L324,102 L285,79 L269,76 L244,114 L201,105 L178,114 L133,104 L119,104 L105,85 L75,90 L36,106 L0,0 Z"/><path d="M1294,119 l17,-6 l8,8 l-21,3 z M455,136 l19,-5 l9,7 l-23,2 z M1257,118 l15,-7 l7,9 l-19,3 z M1029,141 l12,-6 l6,8 l-16,3 z M750,121 l15,-6 l7,8 l-19,3 z M1071,139 l15,-4 l7,6 l-19,2 z M1123,137 l13,-5 l6,7 l-17,2 z"/></svg>
       </section>
 
-      <!-- About + trail -->
+      [About + trail]
       <section class="chapter-trail" data-subnav-section="about" data-trail aria-labelledby="sargam-about-title">
         <div class="trail-grid">
           <div class="trail-map">
@@ -492,15 +624,18 @@
           </div>
           <div class="trail-about">
             <p class="trail-about-kicker">About</p>
-            <h3 class="trail-about-title" id="sargam-about-title">Sargam</h3>
-            <p class="trail-about-text">Sargam is part of CET's campus calendar. Details for this chapter are to be confirmed with the college.</p>
+            <h3 class="trail-about-title" id="sargam-about-title">The Arts Fest</h3>
+            <p class="trail-about-text">CET is filled with stories waiting to be expressed.</p>
+            <p class="trail-about-text">SARGAM brings the CET community together through art, music, dance, theatre and creative expression. It is a celebration of the many talents, perspectives and passions that make our campus unique.</p>
+            <p class="trail-about-text">From the stage to the studio, from traditional art forms to contemporary performances, SARGAM gives CETians a space to create, participate and celebrate together.</p>
+            <p class="trail-about-tag">Every voice. Every colour. Every CETian.</p>
           </div>
         </div>
       </section>
 
       <div class="chapter-story-carousel" data-subnav-section="stories" id="chapter-05-stories" aria-label="Chapter story carousel">
         <div class="story-carousel-inner" role="region" aria-label="Story carousel">
-          <!-- Items generated by main.js -->
+          [Items generated by main.js]
         </div>
         <button class="story-carousel-nav prev" aria-label="Previous story" role="button">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -514,10 +649,39 @@
         </button>
         <div class="story-carousel-dots"></div>
       </div>
+      [Interlude (scene G): copy TBC with the fest team]
+      <section class="chapter-interlude" data-subnav-section="close" aria-labelledby="sargam-interlude-title">
+        <p class="interlude-kicker">The story</p>
+        <p class="interlude-caps">Music · Dance · Theatre · Visual arts</p>
+        <h3 class="interlude-title" id="sargam-interlude-title"><span>A stage</span> <span class="is-accent">for</span> <span>everyone.</span></h3>
+        <p class="interlude-text">Traditional and contemporary forms, solo and together. Sargam is for every CETian, whatever their department and whatever their art.</p>
+      </section>
+
+      [Close (scene H): full-screen media with the closing thought; collecting the stamp]
+      <section class="chapter-close" data-chapter-close aria-label="Sargam: closing">
+        <div class="chapter-close-stage">
+          <div class="chapter-close-media" role="img" aria-label="Sargam" style="background-image: url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1920&h=1080&fit=crop');"></div>
+          <p class="chapter-close-line">Every voice. Every colour. Every CETian.</p>
+        </div>
+      </section>
     </div>
   </section>
 
+  Chapter 05: Sargam end -->
 
+
+  <!-- Act 08: The Legacy (disabled for now: remove this comment wrapper to restore). Back in the cosmos, every identity orbits the CET building
+  <section class="legacy" id="legacy" aria-labelledby="legacy-title">
+    <div class="legacy-stage">
+      <canvas class="legacy-canvas" aria-hidden="true"></canvas>
+      <div class="legacy-copy">
+        <h2 class="legacy-title" id="legacy-title">This is CET</h2>
+        <p class="legacy-line">One campus. Many worlds. One universe.</p>
+      </div>
+      <div class="legacy-fade" aria-hidden="true"></div>
+    </div>
+  </section>
+  Act 08: The Legacy end -->
 
   <!-- Story Screen (M12-M13) -->
   <section class="story-screen" id="story-screen" aria-label="Story view" hidden>
@@ -582,7 +746,7 @@
     <div class="footer-glow"></div>
     <div class="footer-inner">
       <div class="footer-brand">
-        <h2 class="footer-title">THIS IS CET</h2>
+        <h2 class="footer-title"><span class="ft-a">THISIS</span><span class="ft-b">CET</span></h2>
         <p class="footer-sub">College of Engineering Trivandrum</p>
       </div>
       <div class="footer-links">
@@ -590,7 +754,7 @@
         <a href="#chapter-02">Dhwani</a>
         <a href="#chapter-03">Drishti</a>
         <a href="#chapter-04">Disha</a>
-        <a href="#chapter-05">Sargam</a>
+        <!-- <a href="#chapter-05">Sargam</a> (disabled with chapter 05) -->
       </div>
       <div class="footer-contact">
         <p class="footer-contact-line">Kulathoor, Sreekaryam</p>
@@ -635,18 +799,21 @@
       <div class="footer-bottom">
         <div class="footer-divider"></div>
         <p class="footer-copy">Since 1939 — Legacy of Excellence</p>
-        <p class="footer-credits">Campus photos via Wikimedia Commons: Akhilan (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener" target="_blank">CC BY-SA</a>), Athulvis (<a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license noopener" target="_blank">CC BY-SA 3.0</a>), Nandukrishna T Ajith (CC0).</p>
+        <p class="footer-credits">Campus photos via Wikimedia Commons: Akhilan (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener" target="_blank">CC BY-SA</a>), Athulvis (<a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license noopener" target="_blank">CC BY-SA 3.0</a>), Nandukrishna T Ajith (CC0). Drishti photos: The New Indian Express; Drishti posters: RoboCET x Drishti '26. Dhwani photos: Dhwani '24.</p>
       </div>
     </div>
   </footer>
 
   <div class="fade-overlay" id="fade-overlay"></div>
 
-  <div class="stamp-toast" id="stamp-toast" aria-live="polite">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d="M20 6L9 17l-5-5"/>
-    </svg>
-    <span class="stamp-toast-message">New stamp unlocked!</span>
+  <div class="stamp-toast" id="stamp-toast" role="status" aria-live="polite">
+    <span class="stamp-toast-thumb" aria-hidden="true"></span>
+    <span class="stamp-toast-body">
+      <strong class="stamp-toast-title">New stamp!</strong>
+      <span class="stamp-toast-message">Keep exploring the trail to collect the rest.</span>
+      <span class="stamp-toast-count"></span>
+    </span>
+    <span class="stamp-toast-bar" aria-hidden="true"></span>
   </div>
 
   <script type="module" src="/src/main.js"></script>

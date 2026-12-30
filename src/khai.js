@@ -42,7 +42,9 @@ export function preloadKhai() {
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-export function initKhaiMasks(section, { reducedMotion = false } = {}) {
+// source: optional async () => Object3D to float instead of the Khai mask (e.g. the Drishti logo);
+// layout: where its copies sit (same fields as LAYOUT)
+export function initKhaiMasks(section, { reducedMotion = false, source = null, layout = LAYOUT } = {}) {
   const wrap = section.closest('.collage-wrap');
   const range = wrap || section;
   const host = section.closest('.chapter') || document.body;
@@ -56,7 +58,7 @@ export function initKhaiMasks(section, { reducedMotion = false } = {}) {
   loader.className = 'collage-loader';
   loader.setAttribute('role', 'status');
   loader.innerHTML = '<span class="collage-loader-ring" aria-hidden="true"></span><span class="collage-loader-text">Loading 3D</span>';
-  (section.closest('.collage-stage') || section).appendChild(loader);
+  if (!source) (section.closest('.collage-stage') || section).appendChild(loader);
   const loaderText = loader.querySelector('.collage-loader-text');
   const onProgress = (r) => { loaderText.textContent = `Loading 3D ${Math.round(r * 100)}%`; };
   progressListeners.add(onProgress);
@@ -74,6 +76,12 @@ export function initKhaiMasks(section, { reducedMotion = false } = {}) {
   const key = new THREE.DirectionalLight(0xfff1dc, 1.6);
   key.position.set(-0.6, 1, 1.2);
   scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
+  if (source) {
+    // A second light from the front-right keeps a tilted metal logo from going dark
+    const fill = new THREE.DirectionalLight(0xffffff, 1.4);
+    fill.position.set(0.9, 0.3, 1.5);
+    scene.add(fill);
+  }
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -5000, 5000);
   camera.position.z = 1000;
@@ -178,12 +186,11 @@ export function initKhaiMasks(section, { reducedMotion = false } = {}) {
     if (visible) render(t, dt);
   }
 
-  preloadKhai().then((gltf) => {
+  (source ? source() : preloadKhai().then((gltf) => gltf.scene)).then((model) => {
     progressListeners.delete(onProgress);
     loader.classList.add('is-done');
     setTimeout(() => loader.remove(), 600);
     // Centre the model on its bounding box and normalise its largest side to 1 unit
-    const model = gltf.scene;
     // precise: measure real vertices rather than trusting the file's stored bounds
     const box = new THREE.Box3().setFromObject(model, true);
     const size = box.getSize(new THREE.Vector3());
@@ -195,7 +202,7 @@ export function initKhaiMasks(section, { reducedMotion = false } = {}) {
     const proto = new THREE.Group();
     proto.add(unit);
 
-    LAYOUT.forEach((cfg) => {
+    layout.forEach((cfg) => {
       const obj = proto.clone(true);
       scene.add(obj);
       masks.push({ obj, cfg, px: 100, s: null });
